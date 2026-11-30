@@ -10,6 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import {
   AuthenticatedRequest,
   JwtAuthGuard,
@@ -35,6 +36,7 @@ import { OptionalJwtAuthGuard } from '../../../common/guards/optional-jwt-auth.g
 export class MembershipsController {
   constructor(private readonly membershipsService: MembershipsService) {}
 
+  @Throttle({ default: { limit: 20, ttl: 60000 } })
   @Post(['memberships', 'memberships/apply'])
   @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: 'Apply for membership' })
@@ -73,6 +75,7 @@ export class MembershipsController {
     return this.membershipsService.getMyMembership(user.sub);
   }
 
+  @Throttle({ default: { limit: 15, ttl: 60000 } })
   @Get('memberships/check-duplicate')
   @ApiOperation({ summary: 'Check if mobile number or email already has an existing membership or account' })
   checkDuplicate(
@@ -82,6 +85,7 @@ export class MembershipsController {
     return this.membershipsService.checkDuplicate(email, phone);
   }
 
+  @Throttle({ default: { limit: 15, ttl: 60000 } })
   @Get('memberships/status-lookup')
   @ApiOperation({ summary: 'Public membership status and renewal verification lookup' })
   verifyStatus(@Query('query') query: string) {
@@ -94,6 +98,7 @@ export class MembershipsController {
     return this.membershipsService.getReferralTiers();
   }
 
+  @Throttle({ default: { limit: 20, ttl: 60000 } })
   @Get('memberships/referral/verify/:code')
   @ApiOperation({ summary: 'Verify a 6-digit referral code before applying' })
   verifyReferralCode(@Param('code') code: string) {

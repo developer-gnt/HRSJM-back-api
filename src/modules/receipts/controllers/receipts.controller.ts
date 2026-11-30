@@ -48,8 +48,19 @@ export class ReceiptsController {
   @Get('receipts/donation/:donationId')
   @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: 'Get receipt by donation ID, payment ID, or receipt number' })
-  getByDonation(@Param('donationId') donationId: string) {
-    return this.receiptsService.getByDonationPaymentId(donationId);
+  getByDonation(
+    @Param('donationId') donationId: string,
+    @AuthenticatedUser() user?: { sub: string; roles?: string[] },
+  ) {
+    const isPrivileged = Boolean(
+      user?.sub &&
+        (user.roles?.includes('ADMIN') || user.roles?.includes('ACCOUNTANT')),
+    );
+    return this.receiptsService.getByDonationPaymentId(
+      donationId,
+      isPrivileged,
+      user?.sub,
+    );
   }
 
   @Get('admin/receipts')

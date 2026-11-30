@@ -172,7 +172,11 @@ export class DonationsService {
     };
   }
 
-  async getById(id: string): Promise<DonationEntity> {
+  async getById(
+    id: string,
+    isPrivileged = false,
+    actingUserId?: string,
+  ): Promise<DonationEntity> {
     const donation = await this.donations.findOne({ where: { id } });
     if (!donation) {
       throw new NotFoundException({
@@ -181,6 +185,21 @@ export class DonationsService {
         details: { id },
       });
     }
+
+    const isOwner = actingUserId && donation.user_id === actingUserId;
+    if (!isPrivileged && !isOwner) {
+      // Mask PII on public unauthenticated donation lookups
+      if (donation.donor_mobile) {
+        const m = donation.donor_mobile.trim();
+        donation.donor_mobile =
+          m.length >= 10 ? `${m.slice(0, 2)}******${m.slice(-2)}` : '******';
+      }
+      if (donation.donor_email) {
+        const parts = donation.donor_email.split('@');
+        donation.donor_email = `${parts[0].slice(0, 1)}***@${parts[1] || ''}`;
+      }
+    }
+
     return donation;
   }
 

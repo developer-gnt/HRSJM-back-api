@@ -18,13 +18,13 @@ async function bootstrap() {
 
   app.use(
     json({
-      limit: '50mb',
+      limit: '10mb',
       verify: (req: any, _res, buf) => {
         req.rawBody = buf;
       },
     }),
   );
-  app.use(urlencoded({ extended: true, limit: '50mb' }));
+  app.use(urlencoded({ extended: true, limit: '10mb' }));
 
   const expressApp = app.getHttpAdapter().getInstance();
   expressApp.set('trust proxy', 1);
@@ -99,21 +99,59 @@ async function bootstrap() {
 
     // 1. Direct path relative to uploadsDir (handles /applications/.../file.jpg)
     const directRelPath = rawPath.replace(/^\/+/, '');
-    const directPath = path.join(uploadsDir, directRelPath);
+    const directPath = path.resolve(uploadsDir, directRelPath);
+
+    // Enforce strict directory boundary: directPath MUST reside within uploadsDir
+    if (!directPath.startsWith(uploadsDir + path.sep) && directPath !== uploadsDir) {
+      return res.status(403).json({
+        statusCode: 403,
+        message: 'Access denied: invalid file path traversal',
+        code: 'FORBIDDEN_PATH_TRAVERSAL',
+      });
+    }
+
+    // Protect sensitive citizen verification documents (Aadhaar, handwritten complaint copies, ID proofs)
+    const lowerRel = directRelPath.toLowerCase();
+    const isSensitiveDoc =
+      lowerRel.includes('aadhaar') ||
+      lowerRel.includes('handwritten') ||
+      lowerRel.includes('id_proof') ||
+      lowerRel.includes('id-proof');
+
+    if (isSensitiveDoc && !req.headers.authorization) {
+      return res.status(401).json({
+        statusCode: 401,
+        message: 'Authentication required to view citizen verification documents',
+        code: 'UNAUTHORIZED_DOCUMENT_ACCESS',
+      });
+    }
+
     if (fs.existsSync(directPath) && !fs.statSync(directPath).isDirectory()) {
       return res.sendFile(directPath);
     }
 
     // 2. Direct path by requested filename directly in uploadsDir
-    const flatPath = path.join(uploadsDir, requestedFile);
-    if (fs.existsSync(flatPath) && !fs.statSync(flatPath).isDirectory()) {
+    const flatPath = path.resolve(uploadsDir, requestedFile);
+    if (
+      flatPath.startsWith(uploadsDir + path.sep) &&
+      fs.existsSync(flatPath) &&
+      !fs.statSync(flatPath).isDirectory()
+    ) {
       return res.sendFile(flatPath);
     }
 
     // 3. Search recursively inside uploadsDir (e.g. inside uploads/applications/<folder>/)
-    const foundPath = findFileRecursively(uploadsDir, requestedFile);
-    if (foundPath && fs.existsSync(foundPath) && !fs.statSync(foundPath).isDirectory()) {
-      return res.sendFile(foundPath);
+    // Only search recursively for public non-sensitive assets
+    if (!isSensitiveDoc) {
+      const foundPath = findFileRecursively(uploadsDir, requestedFile);
+      if (
+        foundPath &&
+        foundPath.startsWith(uploadsDir + path.sep) &&
+        fs.existsSync(foundPath) &&
+        !fs.statSync(foundPath).isDirectory()
+      ) {
+        return res.sendFile(foundPath);
+      }
     }
 
     uploadsStatic(req, res, next);

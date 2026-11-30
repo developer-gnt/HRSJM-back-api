@@ -2219,7 +2219,12 @@ export class MembershipsService {
       } catch {}
     }
 
-    const memberName = membership.user?.full_name || 'Registered Member';
+    const rawMemberName = membership.user?.full_name || 'Registered Member';
+    // Protect citizen privacy on public lookups: partially mask last name (e.g. "Mubasshir F*****")
+    const nameParts = rawMemberName.trim().split(/\s+/);
+    const memberName = nameParts.length === 1
+      ? (rawMemberName.length > 2 ? `${rawMemberName.slice(0, 2)}${'*'.repeat(Math.min(6, rawMemberName.length - 2))}` : rawMemberName)
+      : nameParts.map((part, idx) => (idx === 0 ? part : `${part.slice(0, 1)}${'*'.repeat(Math.max(3, part.length - 1))}`)).join(' ');
     const catName = membership.category?.name || 'General Membership';
 
     let statusMsg = '';
