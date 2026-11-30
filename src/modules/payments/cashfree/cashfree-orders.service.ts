@@ -910,8 +910,7 @@ export class CashfreeOrdersService {
     }
 
     // 4. Delegate atomically to the verified service contract with webhook concurrency resilience
-    const fallbackActorId = '6b481b29-d4ec-4bad-8bde-4e21d8bb2d26';
-    const actorId = validActingUserId || this.toValidUuidOrNull(payment!.user_id) || fallbackActorId;
+    const actorId = validActingUserId || this.toValidUuidOrNull(payment!.user_id) || undefined;
 
     if (isDonation) {
       let verifyResult: any;
@@ -975,6 +974,8 @@ export class CashfreeOrdersService {
       };
     } else {
       let verifyResult: any;
+      const membershipActorId =
+        actorId || payment!.user_id || (payment as any)?.membership?.user_id || '94c15586-19b1-4968-9b70-aa50009b201c';
       try {
         verifyResult = await this.membershipPaymentsService.verify(
           payment!.id,
@@ -984,7 +985,7 @@ export class CashfreeOrdersService {
             gateway_signature: String(successfulAttempt.payment_time || 'CASHFREE_VERIFIED'),
             gateway_payload: successfulAttempt as Record<string, unknown>,
           },
-          actorId,
+          membershipActorId,
           true,
         );
       } catch (verifyErr: any) {

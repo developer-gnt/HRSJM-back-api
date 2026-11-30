@@ -1,6 +1,6 @@
 import { validateAuthConfig } from './auth.config';
 import { validateCashfreeConfig } from './cashfree.config';
-import { getDatabaseSslConfig } from './database.config';
+import { getDatabaseHost, getDatabaseSslConfig } from './database.config';
 
 describe('Configuration Validation Tests', () => {
   describe('auth.config validation', () => {
@@ -70,6 +70,37 @@ describe('Configuration Validation Tests', () => {
       ).toThrow('Missing or placeholder values for: CASHFREE_APP_ID, CASHFREE_SECRET_KEY, CASHFREE_WEBHOOK_SECRET');
     });
 
+    it('should select Test_CASHFREE credentials in development/sandbox mode', () => {
+      const config = validateCashfreeConfig({
+        APP_ENV: 'development',
+        CASHFREE_ENV: 'SANDBOX',
+        Test_CASHFREE_APP_ID: '193832513e297cea762ab341be238391',
+        Test_CASHFREE_SECRET_KEY: '41be1cddd6263a8190c19bef1651a0f0febeb200',
+        CASHFREE_APP_ID: '242204473d3adfc0752f9e7d0e402242',
+        CASHFREE_SECRET_KEY: '4f4c882e7166c4af44bbf7a7cf6d14b6e6524b98',
+      });
+      expect(config.appId).toBe('193832513e297cea762ab341be238391');
+      expect(config.secretKey).toBe('41be1cddd6263a8190c19bef1651a0f0febeb200');
+      expect(config.apiBaseUrl).toBe('https://sandbox.cashfree.com/pg');
+      expect(config.environment).toBe('SANDBOX');
+    });
+
+    it('should select live CASHFREE credentials in production mode', () => {
+      const config = validateCashfreeConfig({
+        APP_ENV: 'production',
+        CASHFREE_ENV: 'PRODUCTION',
+        Test_CASHFREE_APP_ID: '193832513e297cea762ab341be238391',
+        Test_CASHFREE_SECRET_KEY: '41be1cddd6263a8190c19bef1651a0f0febeb200',
+        CASHFREE_APP_ID: '242204473d3adfc0752f9e7d0e402242',
+        CASHFREE_SECRET_KEY: '4f4c882e7166c4af44bbf7a7cf6d14b6e6524b98',
+        CASHFREE_WEBHOOK_SECRET: 'whsec_prod_1234567890',
+      });
+      expect(config.appId).toBe('242204473d3adfc0752f9e7d0e402242');
+      expect(config.secretKey).toBe('4f4c882e7166c4af44bbf7a7cf6d14b6e6524b98');
+      expect(config.apiBaseUrl).toBe('https://api.cashfree.com/pg');
+      expect(config.environment).toBe('PRODUCTION');
+    });
+
     it('should accept valid credentials in production', () => {
       const config = validateCashfreeConfig({
         APP_ENV: 'production',
@@ -81,6 +112,33 @@ describe('Configuration Validation Tests', () => {
       expect(config.appId).toBe('CF_PROD_1234567890');
       expect(config.apiBaseUrl).toBe('https://api.cashfree.com/pg');
       expect(config.environment).toBe('PRODUCTION');
+    });
+  });
+
+  describe('database.config host resolution', () => {
+    it('should resolve to local VPS host 194.164.151.17 in development mode', () => {
+      const host = getDatabaseHost({ APP_ENV: 'development' });
+      expect(host).toBe('194.164.151.17');
+    });
+
+    it('should resolve to production VPS host 187.126.121.157 in production mode', () => {
+      const host = getDatabaseHost({ APP_ENV: 'production' });
+      expect(host).toBe('187.126.121.157');
+    });
+
+    it('should respect custom DATABASE_HOST when explicitly specified', () => {
+      const host = getDatabaseHost({ APP_ENV: 'development', DATABASE_HOST: '10.0.0.5' });
+      expect(host).toBe('10.0.0.5');
+    });
+
+    it('should prioritize DATABASE_HOST_LOCAL in development', () => {
+      const host = getDatabaseHost({ APP_ENV: 'development', DATABASE_HOST_LOCAL: '194.164.151.17' });
+      expect(host).toBe('194.164.151.17');
+    });
+
+    it('should prioritize DATABASE_HOST_PROD in production', () => {
+      const host = getDatabaseHost({ APP_ENV: 'production', DATABASE_HOST_PROD: '187.126.121.157' });
+      expect(host).toBe('187.126.121.157');
     });
   });
 

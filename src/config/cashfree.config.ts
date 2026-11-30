@@ -17,15 +17,41 @@ export function validateCashfreeConfig(
 ): CashfreeConfig {
   const isAppProduction =
     (env.APP_ENV ?? env.NODE_ENV ?? 'development').toLowerCase() === 'production';
-  const cashfreeEnv = (env.CASHFREE_ENV ?? 'SANDBOX').toUpperCase();
+  const rawCashfreeEnv = env.CASHFREE_ENV?.trim();
+  const cashfreeEnv = (
+    rawCashfreeEnv && rawCashfreeEnv.length > 0
+      ? rawCashfreeEnv
+      : (isAppProduction ? 'PRODUCTION' : 'SANDBOX')
+  ).toUpperCase();
   const isCashfreeProduction = cashfreeEnv === 'PRODUCTION';
+  const requireLiveCredentials = isCashfreeProduction || isAppProduction;
 
-  const appId = (env.CASHFREE_APP_ID || env.Test_CASHFREE_APP_ID || env.TEST_CASHFREE_APP_ID)?.trim();
-  const secretKey = (env.CASHFREE_SECRET_KEY || env.Test_CASHFREE_SECRET_KEY || env.TEST_CASHFREE_SECRET_KEY)?.trim();
-  const webhookSecret = (env.CASHFREE_WEBHOOK_SECRET || env.Test_CASHFREE_WEBHOOK_SECRET || env.TEST_CASHFREE_WEBHOOK_SECRET)?.trim();
+  // Live production credentials
+  const prodAppId = env.CASHFREE_APP_ID?.trim();
+  const prodSecretKey = env.CASHFREE_SECRET_KEY?.trim();
 
-  // If Cashfree environment is explicitly set to PRODUCTION, require live credentials
-  if (isCashfreeProduction) {
+  // Test / Sandbox credentials for local development
+  const testAppId = (env.Test_CASHFREE_APP_ID ?? env.TEST_CASHFREE_APP_ID)?.trim();
+  const testSecretKey = (env.Test_CASHFREE_SECRET_KEY ?? env.TEST_CASHFREE_SECRET_KEY)?.trim();
+
+  // In production mode, use production keys. In local / sandbox mode, prefer test keys.
+  const appId = isCashfreeProduction
+    ? prodAppId
+    : (testAppId || prodAppId);
+
+  const secretKey = isCashfreeProduction
+    ? prodSecretKey
+    : (testSecretKey || prodSecretKey);
+
+  const webhookSecret = (
+    env.CASHFREE_WEBHOOK_SECRET ||
+    env.Test_CASHFREE_WEBHOOK_SECRET ||
+    env.TEST_CASHFREE_WEBHOOK_SECRET ||
+    (isCashfreeProduction ? prodSecretKey : testSecretKey)
+  )?.trim();
+
+  // If Cashfree environment is explicitly set to PRODUCTION or APP_ENV is production, require live credentials
+  if (requireLiveCredentials) {
     const missing: string[] = [];
     if (!appId || appId === 'TEST_MOCK_APP_ID') {
       missing.push('CASHFREE_APP_ID');

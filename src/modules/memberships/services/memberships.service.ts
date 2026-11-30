@@ -47,6 +47,12 @@ import { NotificationsService } from '../../notifications/services/notifications
 import { MailService } from '../../mail/mail.service';
 import { validateAgeEligibility } from '../../../common/utils/age.util';
 import { resolveMembershipValidityDays } from '../utils/membership-validity.util';
+import { AccountEntity } from '../../accounting/entities/account.entity';
+import { AccountingEntryEntity } from '../../accounting/entities/accounting-entry.entity';
+import { AccountingEntryLineEntity } from '../../accounting/entities/accounting-entry-line.entity';
+import { AccountType, ReferenceType } from '../../accounting/enums/accounting.enums';
+import { ReceiptEntryEntity } from '../../receipt-entries/entities/receipt-entry.entity';
+import { ReceiptPaymentMethod, ReceiptStatus } from '../../receipt-entries/enums/receipt-entry.enums';
 
 @Injectable()
 export class MembershipsService {
@@ -565,7 +571,111 @@ export class MembershipsService {
             created_by: actingUserId || targetUserId,
             updated_by: actingUserId || targetUserId,
           });
-          await this.payments.save(newPayment);
+          const savedPayment = await this.payments.save(newPayment);
+
+          // Atomically generate double-entry accounting entry, official receipt, and receipt voucher
+          try {
+            const isCash = savedPayment.payment_method === 'CASH';
+            const receivingCode = isCash ? '1002' : '1001';
+            const entryDate = new Date();
+
+            await this.dataSource.transaction(async (manager) => {
+              let incAcc = await manager.findOne(AccountEntity, { where: { account_code: '4001' } });
+              if (!incAcc) incAcc = await manager.findOne(AccountEntity, { where: { account_type: AccountType.INCOME } });
+              let recAcc = await manager.findOne(AccountEntity, { where: { account_code: receivingCode } });
+              if (!recAcc) recAcc = await manager.findOne(AccountEntity, { where: { account_type: AccountType.ASSET } });
+
+              if (incAcc && recAcc) {
+                const journal = await manager.save(AccountingEntryEntity, {
+                  entry_number: `JV-${entryDate.getFullYear()}-${Math.floor(10000 + Math.random() * 90000)}`,
+                  entry_date: entryDate,
+                  reference_type: ReferenceType.MEMBERSHIP_PAYMENT,
+                  reference_id: savedPayment.id,
+                  narration: `Membership payment verified via ${savedPayment.payment_method}`,
+                  total_debit: savedPayment.amount,
+                  total_credit: savedPayment.amount,
+                  is_balanced: true,
+                  created_by: actingUserId || targetUserId,
+                });
+
+                await manager.save(AccountingEntryLineEntity, [
+                  {
+                    accounting_entry_id: journal.id,
+                    account_id: recAcc.id,
+                    debit: savedPayment.amount,
+                    credit: 0,
+                    narration: `Membership payment received (${savedPayment.payment_method})`,
+                  },
+                  {
+                    accounting_entry_id: journal.id,
+                    account_id: incAcc.id,
+                    debit: 0,
+                    credit: savedPayment.amount,
+                    narration: 'Membership fee income',
+                  },
+                ]);
+
+                const rand = Math.floor(10000 + Math.random() * 90000);
+                const receiptNumber = `HRSJM-REC-${entryDate.getFullYear()}-${rand}`;
+                const receipt = manager.create(ReceiptEntity, {
+                  receipt_number: receiptNumber,
+                  receipt_date: entryDate,
+                  user_id: targetUserId,
+                  membership_payment_id: savedPayment.id,
+                  amount: savedPayment.amount,
+                  payment_method: savedPayment.payment_method || 'ONLINE',
+                  receipt_type: 'MEMBERSHIP',
+                  issued_to: dto.full_name || 'Member',
+                  notes: 'New Membership Registration Fee',
+                  accounting_entry_id: journal.id,
+                  created_by: actingUserId || targetUserId,
+                });
+                await manager.save(receipt);
+
+                let seq = 1;
+                try {
+                  const seqRes = await manager.query(`SELECT nextval('receipt_voucher_number_seq') AS seq`);
+                  seq = parseInt(seqRes?.[0]?.seq ?? '1', 10);
+                } catch {
+                  seq = Math.floor(1000 + Math.random() * 9000);
+                }
+                const y = entryDate.getUTCFullYear();
+                const m = String(entryDate.getUTCMonth() + 1).padStart(2, '0');
+                const d = String(entryDate.getUTCDate()).padStart(2, '0');
+                const voucherNumber = `REC-${y}${m}${d}-${String(seq).padStart(5, '0')}`;
+
+                let recMethod: ReceiptPaymentMethod = ReceiptPaymentMethod.BANK_TRANSFER;
+                const rawMethod = String(savedPayment.payment_method || '').toUpperCase();
+                if (rawMethod === 'CASH') recMethod = ReceiptPaymentMethod.CASH;
+                else if (rawMethod === 'CHEQUE') recMethod = ReceiptPaymentMethod.CHEQUE;
+                else if (rawMethod === 'CARD') recMethod = ReceiptPaymentMethod.CARD;
+                else if (rawMethod === 'UPI' || rawMethod.includes('ONLINE') || rawMethod.includes('CASHFREE')) recMethod = ReceiptPaymentMethod.UPI;
+
+                const memberNumber = saved.membership_number || 'Pending';
+                const memberName = dto.full_name || 'Member';
+                const contactParts = [dto.mobile_number, dto.email].filter(Boolean).join(' / ');
+                const refNum = savedPayment.gateway_payment_id || `REF-${voucherNumber}`;
+
+                const receiptEntry = manager.create(ReceiptEntryEntity, {
+                  voucher_number: voucherNumber,
+                  receipt_date: entryDate,
+                  received_from: `${memberName} (Member: ${memberNumber})`.slice(0, 150).trim(),
+                  income_account_id: incAcc.id,
+                  received_in_account_id: recAcc.id,
+                  amount: savedPayment.amount,
+                  payment_method: recMethod,
+                  reference_number: refNum.slice(0, 100),
+                  description: `[Website Portal] New Membership Registration | Member: ${memberName}${contactParts ? ` (${contactParts})` : ''} | Status: New Member (ID: ${memberNumber}) | Category: ${category.name} | Source: Website Portal | Payment ID: ${refNum}`,
+                  status: ReceiptStatus.POSTED,
+                  accounting_entry_id: journal.id,
+                  created_by: actingUserId || targetUserId,
+                });
+                await manager.save(receiptEntry);
+              }
+            });
+          } catch (syncErr: any) {
+            console.warn(`[MembershipsService] Could not auto-generate receipt voucher: ${syncErr?.message}`);
+          }
         }
       } catch (payErr: any) {
         console.warn(`[MembershipsService] Could not persist payment record: ${payErr?.message}`);

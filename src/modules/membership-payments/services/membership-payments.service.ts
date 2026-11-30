@@ -642,12 +642,20 @@ export class MembershipPaymentsService implements OnModuleInit {
       });
       if (existing) return existing;
 
-      // 1. Resolve Membership Income Account (4001)
-      let membershipIncomeAccount = await manager.findOne(AccountEntity, {
-        where: { account_code: ACCOUNT_CODES.MEMBERSHIP_INCOME },
+      const isRenewal = savedPayment.notes?.toLowerCase().includes('renewal') || false;
+      const targetIncomeCode = isRenewal ? ACCOUNT_CODES.RENEWAL_INCOME : ACCOUNT_CODES.MEMBERSHIP_INCOME;
+
+      // 1. Resolve Target Income Account (4001 Membership Income or 4002 Renewal Income)
+      let targetIncomeAccount = await manager.findOne(AccountEntity, {
+        where: { account_code: targetIncomeCode },
       });
-      if (!membershipIncomeAccount) {
-        membershipIncomeAccount = await manager.findOne(AccountEntity, {
+      if (!targetIncomeAccount) {
+        targetIncomeAccount = await manager.findOne(AccountEntity, {
+          where: { account_code: ACCOUNT_CODES.MEMBERSHIP_INCOME },
+        });
+      }
+      if (!targetIncomeAccount) {
+        targetIncomeAccount = await manager.findOne(AccountEntity, {
           where: { account_type: AccountType.INCOME },
         });
       }
@@ -664,12 +672,20 @@ export class MembershipPaymentsService implements OnModuleInit {
         });
       }
 
-      if (!membershipIncomeAccount || !receivedInAccount) {
+      if (!targetIncomeAccount || !receivedInAccount) {
         this.logger.warn('Unable to create receipt voucher: missing accounting accounts');
         return null;
       }
 
-      // 3. Resolve member / user details
+      // 3. Resolve membership and member / user details
+      let resolvedMembership = membership;
+      if (!resolvedMembership && savedPayment.membership_id) {
+        resolvedMembership = await manager.findOne(MembershipEntity, {
+          where: { id: savedPayment.membership_id },
+          relations: ['category'],
+        });
+      }
+
       let memberUser: UserEntity | null | undefined = savedPayment.user;
       if (!memberUser && savedPayment.user_id) {
         memberUser = await manager.findOne(UserEntity, {
@@ -677,26 +693,33 @@ export class MembershipPaymentsService implements OnModuleInit {
         });
       }
 
-      const memberName = memberUser?.full_name || 'Member';
-      const donorPhone = memberUser?.mobile_number || '';
-      const donorEmail = memberUser?.email || '';
+      const appData = (resolvedMembership?.application_data as Record<string, any>) || {};
+      const memberName = memberUser?.full_name || appData.full_name || 'Member';
+      const donorPhone = memberUser?.mobile_number || appData.mobile_number || '';
+      const donorEmail = memberUser?.email || appData.email || '';
       const contactParts = [donorPhone, donorEmail].filter(Boolean).join(' / ');
-      const memberNumber = membership?.membership_number || 'Pending';
-      const categoryName = membership?.category?.name || 'Annual Membership';
+      const memberNumber = resolvedMembership?.membership_number || appData.membership_number || 'Pending';
+      const categoryName = resolvedMembership?.category?.name || appData.package_name || 'Annual Membership';
       const receivedFrom = `${memberName} (Member: ${memberNumber})`.slice(0, 150).trim();
 
-      const isRenewal = savedPayment.notes?.toLowerCase().includes('renewal') || false;
       const refNum =
         savedPayment.gateway_payment_id ||
         savedPayment.transaction_id ||
         savedPayment.gateway_order_id ||
         'N/A';
 
+      const isWebsite =
+        refNum.toLowerCase().startsWith('hrsjm_') ||
+        appData.submitted_via === 'HRSJM-NGO-WEBSITE' ||
+        String(savedPayment.payment_method || '').toLowerCase().includes('cashfree') ||
+        String(savedPayment.payment_method || '').toLowerCase().includes('gateway');
+      const sourceTag = isWebsite ? '[Website Portal] ' : '';
+
       let description: string;
       if (isRenewal) {
-        description = `Membership Renewal | Member: ${memberName}${contactParts ? ` (${contactParts})` : ''} | Status: Renewed Member (ID: ${memberNumber}) | Category: ${categoryName} | Payment ID: ${refNum}`;
+        description = `${sourceTag}Membership Renewal | Member: ${memberName}${contactParts ? ` (${contactParts})` : ''} | Status: Renewed Member (ID: ${memberNumber}) | Category: ${categoryName}${isWebsite ? ' | Source: Website Portal' : ''} | Payment ID: ${refNum}`;
       } else {
-        description = `New Membership Registration | Member: ${memberName}${contactParts ? ` (${contactParts})` : ''} | Status: New Member (ID: ${memberNumber}) | Category: ${categoryName} | Payment ID: ${refNum}`;
+        description = `${sourceTag}New Membership Registration | Member: ${memberName}${contactParts ? ` (${contactParts})` : ''} | Status: New Member (ID: ${memberNumber}) | Category: ${categoryName}${isWebsite ? ' | Source: Website Portal' : ''} | Payment ID: ${refNum}`;
       }
 
       // 4. Map payment method
@@ -728,7 +751,7 @@ export class MembershipPaymentsService implements OnModuleInit {
         voucher_number: voucherNumber,
         receipt_date: receiptDate,
         received_from: receivedFrom,
-        income_account_id: membershipIncomeAccount.id,
+        income_account_id: targetIncomeAccount.id,
         received_in_account_id: receivedInAccount.id,
         amount: savedPayment.amount,
         payment_method: receiptPaymentMethod,
@@ -749,7 +772,108 @@ export class MembershipPaymentsService implements OnModuleInit {
   }
 
   /**
-   * Backfills receipt vouchers for any verified membership payments that do not
+   * Internal helper to create a posted receipt voucher in `receipt_entries`
+   * linked to a membership renewal record and its accounting entry.
+   * Ensures every successful renewal payment appears under Admin Income Receipts (Renewals).
+   */
+  async createReceiptVoucherForRenewal(
+    manager: EntityManager,
+    renewal: RenewalRequestEntity,
+    accountingEntryId: string,
+    actingUserId?: string | null,
+    receiptDate: Date = new Date(),
+  ): Promise<ReceiptEntryEntity | null> {
+    try {
+      // 1. Resolve Renewal Income Account (4002)
+      let renewalIncomeAccount = await manager.findOne(AccountEntity, {
+        where: { account_code: ACCOUNT_CODES.RENEWAL_INCOME },
+      });
+      if (!renewalIncomeAccount) {
+        renewalIncomeAccount = await manager.findOne(AccountEntity, {
+          where: { account_type: AccountType.INCOME },
+        });
+      }
+
+      // 2. Resolve Receiving Account (1001 Bank / 1002 Cash)
+      const isCash = renewal.payment_method === 'CASH';
+      const receivingCode = isCash ? ACCOUNT_CODES.CASH : ACCOUNT_CODES.BANK;
+      let receivedInAccount = await manager.findOne(AccountEntity, {
+        where: { account_code: receivingCode },
+      });
+      if (!receivedInAccount) {
+        receivedInAccount = await manager.findOne(AccountEntity, {
+          where: { account_type: AccountType.ASSET },
+        });
+      }
+
+      if (!renewalIncomeAccount || !receivedInAccount) {
+        this.logger.warn('Unable to create renewal receipt voucher: missing accounts');
+        return null;
+      }
+
+      const membership = renewal.membership;
+      const memberUser = renewal.user || (membership as any)?.user;
+      const appData = (membership?.application_data as Record<string, any>) || {};
+      const memberName = memberUser?.full_name || appData.full_name || 'Member';
+      const donorPhone = memberUser?.mobile_number || appData.mobile_number || '';
+      const donorEmail = memberUser?.email || appData.email || '';
+      const contactParts = [donorPhone, donorEmail].filter(Boolean).join(' / ');
+      const memberNumber = membership?.membership_number || appData.membership_number || 'Pending';
+      const categoryName = membership?.category?.name || appData.package_name || 'Annual Membership';
+      const receivedFrom = `${memberName} (Member: ${memberNumber})`.slice(0, 150).trim();
+
+      const refNum = renewal.transaction_id || renewal.receipt_number || 'N/A';
+      const description = `Membership Renewal | Member: ${memberName}${contactParts ? ` (${contactParts})` : ''} | Status: Renewed Member (ID: ${memberNumber}) | Extension: ${renewal.period_years || 1} Year(s) | Category: ${categoryName} | Payment ID: ${refNum}`;
+
+      let receiptPaymentMethod: ReceiptPaymentMethod = ReceiptPaymentMethod.BANK_TRANSFER;
+      const rawMethod = String(renewal.payment_method || '').toUpperCase();
+      if (rawMethod === 'CASH') {
+        receiptPaymentMethod = ReceiptPaymentMethod.CASH;
+      } else if (rawMethod === 'CHEQUE') {
+        receiptPaymentMethod = ReceiptPaymentMethod.CHEQUE;
+      } else if (rawMethod === 'CARD') {
+        receiptPaymentMethod = ReceiptPaymentMethod.CARD;
+      } else if (rawMethod === 'UPI' || rawMethod.includes('ONLINE') || rawMethod.includes('CASHFREE')) {
+        receiptPaymentMethod = ReceiptPaymentMethod.UPI;
+      }
+
+      let seq = 1;
+      try {
+        const result: { seq: string }[] = await manager.query(
+          `SELECT nextval('receipt_voucher_number_seq') AS seq`,
+        );
+        seq = parseInt(result?.[0]?.seq ?? '1', 10);
+      } catch {
+        seq = Math.floor(1000 + Math.random() * 9000);
+      }
+      const voucherNumber = formatVoucherNumber(receiptDate, seq);
+
+      const receiptEntry = manager.create(ReceiptEntryEntity, {
+        voucher_number: voucherNumber,
+        receipt_date: receiptDate,
+        received_from: receivedFrom,
+        income_account_id: renewalIncomeAccount.id,
+        received_in_account_id: receivedInAccount.id,
+        amount: renewal.amount,
+        payment_method: receiptPaymentMethod,
+        reference_number: (refNum !== 'N/A' ? refNum : `REF-${voucherNumber}`).slice(0, 100),
+        description,
+        attachment_url: null,
+        status: ReceiptStatus.POSTED,
+        accounting_entry_id: accountingEntryId,
+        created_by: actingUserId ?? null,
+        updated_by: actingUserId ?? null,
+      });
+
+      return await manager.save(receiptEntry);
+    } catch (err) {
+      this.logger.warn(`Failed to create receipt voucher for renewal: ${err}`);
+      return null;
+    }
+  }
+
+  /**
+   * Backfills receipt vouchers for any verified membership payments and renewals that do not
    * yet have an entry in `receipt_entries`.
    */
   async syncMissingReceiptEntries(): Promise<void> {
@@ -759,39 +883,165 @@ export class MembershipPaymentsService implements OnModuleInit {
         relations: ['user', 'membership', 'membership.category'],
       });
 
-      if (!verifiedPayments || verifiedPayments.length === 0) return;
+      if (verifiedPayments && verifiedPayments.length > 0) {
+        for (const payment of verifiedPayments) {
+          const isRenewal = payment.notes?.toLowerCase().includes('renewal') || false;
+          const entryDate = payment.payment_date || (payment as any).created_at || new Date();
+          const actingUserId = payment.updated_by || payment.created_by || null;
 
-      for (const payment of verifiedPayments) {
-        const journals = await this.dataSource.query(
-          `SELECT id, entry_date FROM accounting_entries WHERE reference_type = 'MEMBERSHIP_PAYMENT' AND reference_id = $1 AND entry_type = 'JOURNAL' LIMIT 1`,
-          [payment.id],
-        );
-        const journal = journals?.[0];
-        if (!journal?.id) continue;
-
-        const exists = await this.dataSource.query(
-          `SELECT id FROM receipt_entries WHERE accounting_entry_id = $1 LIMIT 1`,
-          [journal.id],
-        );
-        if (exists && exists.length > 0) continue;
-
-        const entryDate = journal.entry_date
-          ? new Date(journal.entry_date)
-          : payment.payment_date || new Date();
-
-        await this.dataSource.transaction(async (manager) => {
-          await this.createReceiptVoucherForMembership(
-            manager,
-            payment,
-            payment.membership || null,
-            journal.id,
-            payment.updated_by || payment.created_by,
-            entryDate,
+          const journals = await this.dataSource.query(
+            `SELECT id, entry_date FROM accounting_entries WHERE reference_type IN ('MEMBERSHIP_PAYMENT', 'RENEWAL_PAYMENT') AND reference_id = $1 AND entry_type = 'JOURNAL' LIMIT 1`,
+            [payment.id],
           );
+          let journalId = journals?.[0]?.id;
+
+          await this.dataSource.transaction(async (manager) => {
+            // 1. If missing accounting entry, post double-entry journal
+            if (!journalId) {
+              const postedJournal = await this.posting.postEntry(manager, {
+                entry_date: entryDate,
+                reference_type: isRenewal
+                  ? ReferenceType.RENEWAL_PAYMENT
+                  : ReferenceType.MEMBERSHIP_PAYMENT,
+                reference_id: payment.id,
+                description: `Membership payment (${isRenewal ? 'Renewal' : 'Registration'}) verified via ${payment.payment_method}`,
+                lines: [
+                  {
+                    account_code:
+                      payment.payment_method === 'CASH'
+                        ? ACCOUNT_CODES.CASH
+                        : ACCOUNT_CODES.BANK,
+                    debit_amount: payment.amount,
+                    credit_amount: 0,
+                    line_description: `Membership payment received (${payment.payment_method})`,
+                  },
+                  {
+                    account_code: isRenewal
+                      ? ACCOUNT_CODES.RENEWAL_INCOME
+                      : ACCOUNT_CODES.MEMBERSHIP_INCOME,
+                    debit_amount: 0,
+                    credit_amount: payment.amount,
+                    line_description: isRenewal
+                      ? 'Membership renewal fee income'
+                      : 'Membership fee income',
+                  },
+                ],
+                acting_user_id: actingUserId,
+              });
+              journalId = postedJournal.id;
+            }
+
+            // 2. Ensure ReceiptEntity exists in receipts table
+            let existingReceipt = await manager.findOne(ReceiptEntity, {
+              where: { membership_payment_id: payment.id },
+            });
+            if (!existingReceipt) {
+              const year = new Date(entryDate).getFullYear();
+              const rand = Math.floor(10000 + Math.random() * 90000);
+              const receiptNumber = `HRSJM-REC-${year}-${rand}`;
+              const appData = (payment.membership?.application_data as any) || {};
+              const issuedTo = (payment.user as any)?.full_name || appData.full_name || 'Member';
+              existingReceipt = manager.create(ReceiptEntity, {
+                receipt_number: receiptNumber,
+                receipt_date: entryDate,
+                user_id: payment.user_id,
+                membership_payment_id: payment.id,
+                amount: payment.amount,
+                payment_method: payment.payment_method || 'ONLINE',
+                receipt_type: isRenewal ? 'RENEWAL' : 'MEMBERSHIP',
+                issued_to: issuedTo,
+                notes: payment.notes || (isRenewal ? 'Membership Renewal Payment' : 'New Membership Registration'),
+                accounting_entry_id: journalId,
+                created_by: actingUserId,
+                updated_by: actingUserId,
+              });
+              await manager.save(existingReceipt);
+            }
+
+            // 3. Ensure ReceiptEntryEntity exists in receipt_entries table
+            const exists = await this.dataSource.query(
+              `SELECT id FROM receipt_entries WHERE accounting_entry_id = $1 OR reference_number = $2 OR (description LIKE $3 AND amount = $4) LIMIT 1`,
+              [journalId, payment.gateway_payment_id || 'N/A', `%${payment.id}%`, payment.amount],
+            );
+            if (exists && exists.length > 0) return;
+
+            await this.createReceiptVoucherForMembership(
+              manager,
+              payment,
+              payment.membership || null,
+              journalId,
+              actingUserId,
+              entryDate,
+            );
+          });
+        }
+      }
+
+      // 4. Sync missing renewals from membership_renewals table
+      const renewalsRepo = this.dataSource.getRepository(RenewalRequestEntity);
+      if (renewalsRepo) {
+        const successfulRenewals = await renewalsRepo.find({
+          where: { payment_status: RenewalPaymentStatus.SUCCESS },
+          relations: ['membership', 'membership.category', 'user'],
         });
+
+        for (const renewal of successfulRenewals) {
+          const entryDate = renewal.reviewed_at || renewal.created_at || new Date();
+          const actingUserId = renewal.reviewed_by || renewal.created_by || null;
+
+          const journals = await this.dataSource.query(
+            `SELECT id, entry_date FROM accounting_entries WHERE reference_type = 'RENEWAL_PAYMENT' AND reference_id = $1 AND entry_type = 'JOURNAL' LIMIT 1`,
+            [renewal.id],
+          );
+          let journalId = journals?.[0]?.id;
+
+          await this.dataSource.transaction(async (manager) => {
+            if (!journalId) {
+              const postedJournal = await this.posting.postEntry(manager, {
+                entry_date: entryDate,
+                reference_type: ReferenceType.RENEWAL_PAYMENT,
+                reference_id: renewal.id,
+                description: `Membership renewal payment verified (${renewal.period_years || 1} yr extension)`,
+                lines: [
+                  {
+                    account_code:
+                      renewal.payment_method === 'CASH'
+                        ? ACCOUNT_CODES.CASH
+                        : ACCOUNT_CODES.BANK,
+                    debit_amount: renewal.amount,
+                    credit_amount: 0,
+                    line_description: `Renewal payment received (${renewal.payment_method})`,
+                  },
+                  {
+                    account_code: ACCOUNT_CODES.RENEWAL_INCOME,
+                    debit_amount: 0,
+                    credit_amount: renewal.amount,
+                    line_description: 'Membership renewal income',
+                  },
+                ],
+                acting_user_id: actingUserId,
+              });
+              journalId = postedJournal.id;
+            }
+
+            const exists = await this.dataSource.query(
+              `SELECT id FROM receipt_entries WHERE accounting_entry_id = $1 OR reference_number = $2 LIMIT 1`,
+              [journalId, renewal.receipt_number || 'N/A'],
+            );
+            if (exists && exists.length > 0) return;
+
+            await this.createReceiptVoucherForRenewal(
+              manager,
+              renewal,
+              journalId,
+              actingUserId,
+              entryDate,
+            );
+          });
+        }
       }
     } catch (err) {
-      this.logger.warn(`Failed syncing missing membership receipt vouchers: ${err}`);
+      this.logger.warn(`Failed syncing missing membership/renewal receipt vouchers: ${err}`);
     }
   }
 }

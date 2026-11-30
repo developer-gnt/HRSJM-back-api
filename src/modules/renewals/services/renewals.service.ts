@@ -5,7 +5,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
+import { AccountEntity } from '../../accounting/entities/account.entity';
+import { AccountingEntryEntity } from '../../accounting/entities/accounting-entry.entity';
+import { AccountingEntryLineEntity } from '../../accounting/entities/accounting-entry-line.entity';
+import { AccountType, ReferenceType } from '../../accounting/enums/accounting.enums';
+import { ReceiptEntryEntity } from '../../receipt-entries/entities/receipt-entry.entity';
+import { ReceiptPaymentMethod, ReceiptStatus } from '../../receipt-entries/enums/receipt-entry.enums';
 import {
   RenewalPaymentStatus,
   RenewalRequestEntity,
@@ -40,6 +46,7 @@ export class RenewalsService {
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
     private readonly calculationService: RenewalCalculationService,
+    private readonly dataSource: DataSource,
   ) {}
 
   async apply(dto: CreateRenewalDto, requestedBy: string): Promise<RenewalRequestEntity> {
@@ -431,6 +438,98 @@ export class RenewalsService {
       updated_by: actingUserId,
     });
     await this.receiptsRepo.save(receipt);
+
+    // Atomically post double-entry journal and generate receipt voucher in receipt_entries
+    try {
+      const isCash = renewal.payment_method === 'CASH';
+      const receivingCode = isCash ? '1002' : '1001';
+      const entryDate = now;
+
+      await this.dataSource.transaction(async (manager) => {
+        let renAcc = await manager.findOne(AccountEntity, { where: { account_code: '4002' } });
+        if (!renAcc) renAcc = await manager.findOne(AccountEntity, { where: { account_type: AccountType.INCOME } });
+        let recAcc = await manager.findOne(AccountEntity, { where: { account_code: receivingCode } });
+        if (!recAcc) recAcc = await manager.findOne(AccountEntity, { where: { account_type: AccountType.ASSET } });
+
+        if (renAcc && recAcc) {
+          const journal = await manager.save(AccountingEntryEntity, {
+            entry_number: `JV-${entryDate.getFullYear()}-${Math.floor(10000 + Math.random() * 90000)}`,
+            entry_date: entryDate,
+            reference_type: ReferenceType.RENEWAL_PAYMENT,
+            reference_id: saved.id,
+            narration: `Membership renewal payment verified (${renewal.period_years} yr extension)`,
+            total_debit: renewal.amount,
+            total_credit: renewal.amount,
+            is_balanced: true,
+            created_by: actingUserId,
+          });
+
+          await manager.save(AccountingEntryLineEntity, [
+            {
+              accounting_entry_id: journal.id,
+              account_id: recAcc.id,
+              debit: renewal.amount,
+              credit: 0,
+              narration: `Renewal payment received (${renewal.payment_method})`,
+            },
+            {
+              accounting_entry_id: journal.id,
+              account_id: renAcc.id,
+              debit: 0,
+              credit: renewal.amount,
+              narration: 'Membership renewal income',
+            },
+          ]);
+
+          let seq = 1;
+          try {
+            const seqRes = await manager.query(`SELECT nextval('receipt_voucher_number_seq') AS seq`);
+            seq = parseInt(seqRes?.[0]?.seq ?? '1', 10);
+          } catch {
+            seq = Math.floor(1000 + Math.random() * 9000);
+          }
+          const y = entryDate.getUTCFullYear();
+          const m = String(entryDate.getUTCMonth() + 1).padStart(2, '0');
+          const d = String(entryDate.getUTCDate()).padStart(2, '0');
+          const voucherNumber = `REC-${y}${m}${d}-${String(seq).padStart(5, '0')}`;
+
+          let recMethod: ReceiptPaymentMethod = ReceiptPaymentMethod.BANK_TRANSFER;
+          const rawMethod = String(renewal.payment_method || '').toUpperCase();
+          if (rawMethod === 'CASH') recMethod = ReceiptPaymentMethod.CASH;
+          else if (rawMethod === 'CHEQUE') recMethod = ReceiptPaymentMethod.CHEQUE;
+          else if (rawMethod === 'CARD') recMethod = ReceiptPaymentMethod.CARD;
+          else if (rawMethod === 'UPI' || rawMethod.includes('ONLINE') || rawMethod.includes('CASHFREE')) recMethod = ReceiptPaymentMethod.UPI;
+
+          const memberUser = (membership as any)?.user;
+          const appData = (membership?.application_data as Record<string, any>) || {};
+          const memberName = memberUser?.full_name || appData.full_name || 'Member';
+          const donorPhone = memberUser?.mobile_number || appData.mobile_number || '';
+          const donorEmail = memberUser?.email || appData.email || '';
+          const contactParts = [donorPhone, donorEmail].filter(Boolean).join(' / ');
+          const memberNumber = membership?.membership_number || 'Pending';
+          const categoryName = (membership as any)?.category?.name || appData.package_name || 'Annual Membership';
+          const refNum = renewal.transaction_id || renewal.receipt_number || `REF-${voucherNumber}`;
+
+          const receiptEntry = manager.create(ReceiptEntryEntity, {
+            voucher_number: voucherNumber,
+            receipt_date: entryDate,
+            received_from: `${memberName} (Member: ${memberNumber})`.slice(0, 150).trim(),
+            income_account_id: renAcc.id,
+            received_in_account_id: recAcc.id,
+            amount: renewal.amount,
+            payment_method: recMethod,
+            reference_number: refNum.slice(0, 100),
+            description: `Membership Renewal | Member: ${memberName}${contactParts ? ` (${contactParts})` : ''} | Status: Renewed Member (ID: ${memberNumber}) | Extension: ${renewal.period_years || 1} Year(s) | Category: ${categoryName} | Payment ID: ${refNum}`,
+            status: ReceiptStatus.POSTED,
+            accounting_entry_id: journal.id,
+            created_by: actingUserId,
+          });
+          await manager.save(receiptEntry);
+        }
+      });
+    } catch (renVoucherErr: any) {
+      console.warn(`[RenewalsService] Could not auto-generate renewal receipt voucher: ${renVoucherErr?.message}`);
+    }
 
     await this.notifications.sendToUser(
       renewal.requested_by,

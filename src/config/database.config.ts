@@ -8,32 +8,64 @@ export interface DatabaseSslOptions {
   ca?: string;
 }
 
+export function getDatabaseHost(env: Record<string, string | undefined> = process.env): string {
+  const isProduction =
+    (env.APP_ENV ?? env.NODE_ENV ?? 'development').toLowerCase() === 'production';
+
+  if (isProduction && env.DATABASE_HOST_PROD?.trim()) {
+    return env.DATABASE_HOST_PROD.trim();
+  }
+  if (!isProduction && env.DATABASE_HOST_LOCAL?.trim()) {
+    return env.DATABASE_HOST_LOCAL.trim();
+  }
+
+  if (
+    env.DATABASE_HOST?.trim() &&
+    env.DATABASE_HOST.trim() !== 'localhost' &&
+    env.DATABASE_HOST.trim() !== '127.0.0.1'
+  ) {
+    return env.DATABASE_HOST.trim();
+  }
+
+  return isProduction ? (env.DATABASE_HOST?.trim() || '187.126.121.157') : '194.164.151.17';
+}
+
 export function getDatabaseSslConfig(
   env: Record<string, string | undefined> = process.env,
 ): boolean | DatabaseSslOptions {
-  const host = (env.DATABASE_HOST ?? 'localhost').toLowerCase().trim();
-  const isLocalhost = host === 'localhost' || host === '127.0.0.1';
   const sslExplicitlyFalse = env.DATABASE_SSL === 'false';
   const sslRequested = env.DATABASE_SSL === 'true';
 
-  // If SSL is explicitly false or connecting locally without SSL requested, disable SSL
-  if (sslExplicitlyFalse || (isLocalhost && !sslRequested)) {
+  if (sslExplicitlyFalse) {
     return false;
   }
 
   const isProduction =
     (env.APP_ENV ?? env.NODE_ENV ?? 'development').toLowerCase() === 'production';
 
+  const host = getDatabaseHost(env).toLowerCase().trim();
+  const isLocalhost = host === 'localhost' || host === '127.0.0.1';
+
   // In non-production, SSL is disabled unless explicitly requested
   if (!sslRequested && !isProduction) {
     return false;
   }
 
+  if (isLocalhost && !sslRequested) {
+    return false;
+  }
+
   // When SSL is enabled:
-  const rejectUnauthorized = env.DATABASE_SSL_REJECT_UNAUTHORIZED !== 'false';
+  if (isProduction && env.DATABASE_SSL_REJECT_UNAUTHORIZED === 'false') {
+    throw new Error('DATABASE_SSL_REJECT_UNAUTHORIZED cannot be set to false in production');
+  }
+
+  const rejectUnauthorized = isProduction
+    ? true
+    : env.DATABASE_SSL_REJECT_UNAUTHORIZED !== 'false' && !isLocalhost;
 
   const sslOptions: DatabaseSslOptions = {
-    rejectUnauthorized: isLocalhost ? false : rejectUnauthorized,
+    rejectUnauthorized,
   };
 
   if (env.DATABASE_CA_CERT) {
@@ -41,6 +73,8 @@ export function getDatabaseSslConfig(
   } else if (env.DATABASE_CA_PATH) {
     if (fs.existsSync(env.DATABASE_CA_PATH)) {
       sslOptions.ca = fs.readFileSync(env.DATABASE_CA_PATH, 'utf8');
+    } else {
+      throw new Error(`Database CA certificate file not found: ${env.DATABASE_CA_PATH}`);
     }
   }
 
@@ -51,7 +85,7 @@ export default registerAs(
   'database',
   (): TypeOrmModuleOptions => ({
     type: 'postgres',
-    host: process.env.DATABASE_HOST ?? 'localhost',
+    host: getDatabaseHost(process.env),
     port: Number(process.env.DATABASE_PORT ?? 5432),
     database: process.env.DATABASE_NAME ?? 'hrsjm',
     username: process.env.DATABASE_USER ?? 'postgres',

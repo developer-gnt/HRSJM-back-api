@@ -301,7 +301,13 @@ export class DonationPaymentsService implements OnModuleInit {
     const result = await this.dataSource.transaction(async (manager) => {
       const now = new Date();
       if (!payment.user_id && actingUserId) {
-        payment.user_id = actingUserId;
+        const actingUser = await manager.findOne(UserEntity, {
+          where: { id: actingUserId },
+          select: ['id'],
+        });
+        if (actingUser) {
+          payment.user_id = actingUser.id;
+        }
       }
       payment.payment_status = PaymentStatus.SUCCESS;
       payment.gateway_payment_id = dto.gateway_payment_id;
@@ -315,7 +321,15 @@ export class DonationPaymentsService implements OnModuleInit {
         payment.gateway_response = dto.gateway_payload;
       }
       payment.payment_date = now;
-      payment.updated_by = actingUserId ?? null;
+      if (actingUserId) {
+        const actingUser = await manager.findOne(UserEntity, {
+          where: { id: actingUserId },
+          select: ['id'],
+        });
+        payment.updated_by = actingUser ? actingUser.id : null;
+      } else {
+        payment.updated_by = null;
+      }
 
       const savedPayment = await manager.save(DonationPaymentEntity, payment);
 
@@ -383,31 +397,21 @@ export class DonationPaymentsService implements OnModuleInit {
         const anyUser = await manager.findOne(UserEntity, {
           select: ['id'],
           where: {},
+          order: { created_at: 'ASC' },
         });
         if (anyUser) {
           receiptUserId = anyUser.id;
         } else {
-          // If database has no users, create a default System Donor User so Foreign Key constraint succeeds
-          let systemUser = await manager.findOne(UserEntity, {
-            where: [{ id: '6b481b29-d4ec-4bad-8bde-4e21d8bb2d26' }, { mobile_number: '9999999999' }],
+          // If database has literally 0 users, create a system donor user
+          let systemUser = manager.create(UserEntity, {
+            full_name: savedPayment.donation?.donor_name || 'HRSJM Website Donor',
+            mobile_number: savedPayment.donation?.donor_mobile || '9999999999',
+            email: savedPayment.donation?.donor_email || 'donations@hrsjm.org',
+            password_hash: '$2a$10$SYSTEMAUTOMATEDDONORACCOUNTDUMMYHASHFORRECEIPTS',
+            status: CommonStatus.ACTIVE,
           });
-          if (!systemUser) {
-            systemUser = manager.create(UserEntity, {
-              id: '6b481b29-d4ec-4bad-8bde-4e21d8bb2d26',
-              full_name: savedPayment.donation?.donor_name || 'HRSJM Website Donor',
-              mobile_number: savedPayment.donation?.donor_mobile || '9999999999',
-              email: savedPayment.donation?.donor_email || 'donations@hrsjm.org',
-              password_hash: '$2a$10$SYSTEMAUTOMATEDDONORACCOUNTDUMMYHASHFORRECEIPTS',
-              status: CommonStatus.ACTIVE,
-            });
-            try {
-              systemUser = await manager.save(UserEntity, systemUser);
-            } catch {
-              const fallback = await manager.findOne(UserEntity, { select: ['id'] });
-              if (fallback) systemUser = fallback;
-            }
-          }
-          receiptUserId = systemUser ? systemUser.id : '6b481b29-d4ec-4bad-8bde-4e21d8bb2d26';
+          systemUser = await manager.save(UserEntity, systemUser);
+          receiptUserId = systemUser.id;
         }
       }
 
@@ -415,7 +419,7 @@ export class DonationPaymentsService implements OnModuleInit {
       const receipt = manager.create(ReceiptEntity, {
         receipt_number: receiptNumber,
         receipt_date: now,
-        user_id: receiptUserId || '6b481b29-d4ec-4bad-8bde-4e21d8bb2d26',
+        user_id: receiptUserId!,
         donation_payment_id: payment.id,
         amount: savedPayment.amount,
         payment_method: savedPayment.payment_method,
@@ -423,8 +427,8 @@ export class DonationPaymentsService implements OnModuleInit {
         issued_to: savedPayment.donation?.donor_name ?? 'Donor',
         notes: causeTitle,
         accounting_entry_id: entry.id,
-        created_by: receiptUserId,
-        updated_by: receiptUserId,
+        created_by: receiptUserId || undefined,
+        updated_by: receiptUserId || undefined,
       });
       const savedReceipt = await manager.save(receipt);
 
@@ -444,10 +448,24 @@ export class DonationPaymentsService implements OnModuleInit {
       });
       if (donation) {
         donation.status = 'SUCCESS';
-        if (!donation.user_id && (payment.user_id || actingUserId)) {
-          donation.user_id = payment.user_id || actingUserId || null;
+        if (!donation.user_id && payment.user_id) {
+          const validUser = await manager.findOne(UserEntity, {
+            select: ['id'],
+            where: { id: payment.user_id },
+          });
+          if (validUser) {
+            donation.user_id = validUser.id;
+          }
         }
-        donation.updated_by = actingUserId ?? null;
+        if (actingUserId && actingUserId !== 'GUEST_USER') {
+          const validActor = await manager.findOne(UserEntity, {
+            select: ['id'],
+            where: { id: actingUserId },
+          });
+          donation.updated_by = validActor ? validActor.id : null;
+        } else {
+          donation.updated_by = null;
+        }
         await manager.save(DonationEntity, donation);
       }
 
