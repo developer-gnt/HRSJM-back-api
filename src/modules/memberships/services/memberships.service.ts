@@ -556,17 +556,26 @@ export class MembershipsService {
           where: { membership_id: saved.id },
         });
         if (!existingPayment) {
+          const paymentObj = extraData.payment as Record<string, any> | undefined;
+          const resolvedGatewayRef =
+            (extraData.gateway_payment_id as string) ||
+            (extraData.payment_reference as string) ||
+            (extraData.payment_order_id as string) ||
+            (paymentObj?.transactionId as string) ||
+            (paymentObj?.orderId as string) ||
+            `PAY-${Date.now()}`;
+          const resolvedMethod =
+            (extraData.payment_mode as string) ||
+            (paymentObj?.method as string) ||
+            'CASHFREE';
+
           const newPayment = this.payments.create({
             membership_id: saved.id,
             user_id: targetUserId,
             amount: feeAmount,
-            payment_method: (extraData.payment_mode as string) || 'ONLINE',
+            payment_method: resolvedMethod,
             payment_status: 'SUCCESS',
-            gateway_payment_id:
-              (extraData.payment_order_id as string) ||
-              (extraData.payment_reference as string) ||
-              (extraData.gateway_payment_id as string) ||
-              `PAY-${Date.now()}`,
+            gateway_payment_id: resolvedGatewayRef,
             payment_date: new Date(),
             created_by: actingUserId || targetUserId,
             updated_by: actingUserId || targetUserId,
@@ -656,6 +665,7 @@ export class MembershipsService {
                 const contactParts = [dto.mobile_number, dto.email].filter(Boolean).join(' / ');
                 const refNum = savedPayment.gateway_payment_id || `REF-${voucherNumber}`;
 
+                const appSource = (extraData.source as string) || 'Website Portal';
                 const receiptEntry = manager.create(ReceiptEntryEntity, {
                   voucher_number: voucherNumber,
                   receipt_date: entryDate,
@@ -665,7 +675,7 @@ export class MembershipsService {
                   amount: savedPayment.amount,
                   payment_method: recMethod,
                   reference_number: refNum.slice(0, 100),
-                  description: `[Website Portal] New Membership Registration | Member: ${memberName}${contactParts ? ` (${contactParts})` : ''} | Status: New Member (ID: ${memberNumber}) | Category: ${category.name} | Source: Website Portal | Payment ID: ${refNum}`,
+                  description: `[${appSource}] New Membership Registration | Member: ${memberName}${contactParts ? ` (${contactParts})` : ''} | Status: New Member (ID: ${memberNumber}) | Category: ${category.name} | Source: ${appSource} | Payment ID: ${refNum}`,
                   status: ReceiptStatus.POSTED,
                   accounting_entry_id: journal.id,
                   created_by: actingUserId || targetUserId,
@@ -763,6 +773,7 @@ export class MembershipsService {
           ? Number(String(appData.package_fee).replace(/[^0-9.]/g, ''))
           : 0;
 
+      const paymentObj = extraData.payment as Record<string, any> | undefined;
       this.mailService
         .sendMembershipPaymentSuccessEmail({
           applicantName: dto.full_name || (appData.full_name as string) || 'Applicant',
@@ -772,13 +783,19 @@ export class MembershipsService {
           categoryName: category.name || (appData.package_name as string) || 'Membership',
           amount: feeAmount,
           transactionId:
+            (extraData.gateway_payment_id as string) ||
+            (extraData.payment_reference as string) ||
+            (extraData.payment_order_id as string) ||
+            (paymentObj?.transactionId as string) ||
+            (paymentObj?.orderId as string),
+          paymentOrderRef:
             (extraData.payment_order_id as string) ||
             (extraData.payment_reference as string) ||
-            (extraData.gateway_payment_id as string),
-          paymentOrderRef:
-            (extraData.payment_order_id as string) || (extraData.payment_reference as string),
+            (paymentObj?.orderId as string),
           paymentMethod:
-            (extraData.payment_mode as string) || 'Online (Cashfree Payment Gateway)',
+            (extraData.payment_mode as string) ||
+            (paymentObj?.method as string) ||
+            'Online (Cashfree Payment Gateway)',
           paymentDate: new Date(),
           status: membership.status,
         })

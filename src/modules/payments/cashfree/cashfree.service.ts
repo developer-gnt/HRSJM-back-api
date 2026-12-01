@@ -135,6 +135,11 @@ export class CashfreeService {
         headers['x-idempotency-key'] = input.idempotencyKey;
       }
 
+      const resolvedReturnUrl =
+        this.environment === 'PRODUCTION' && (!input.returnUrl || !input.returnUrl.trim().startsWith('https://'))
+          ? this.returnUrl
+          : input.returnUrl || this.returnUrl;
+
       const payload = {
         order_id: input.orderId,
         order_amount: Number(input.amount.toFixed(2)),
@@ -146,7 +151,7 @@ export class CashfreeService {
           customer_phone: input.customerPhone || '9999999999',
         },
         order_meta: {
-          return_url: input.returnUrl || this.returnUrl,
+          return_url: resolvedReturnUrl,
           ...(this.webhookUrl &&
           !this.webhookUrl.includes('localhost') &&
           !this.webhookUrl.includes('127.0.0.1')
