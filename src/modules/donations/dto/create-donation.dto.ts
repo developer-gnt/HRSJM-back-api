@@ -77,6 +77,12 @@ export class CreateDonationDto {
   @MaxLength(50)
   source?: string;
 
+  @ApiPropertyOptional({ example: 'SUCCESS', description: 'Donation status: SUCCESS or PENDING' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  status?: string;
+
   @ApiPropertyOptional({ description: 'User ID of authenticated donor' })
   @IsOptional()
   @IsString()

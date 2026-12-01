@@ -85,6 +85,8 @@ export class DonationsService {
     const cause = dto.cause || dto.campaign || 'General Donation';
     const donorName = (dbUserName || dto.donor_name || 'HRSJM Donor').trim();
 
+    const status = (dto.status || '').toUpperCase() === 'SUCCESS' ? 'SUCCESS' : 'PENDING';
+
     const donation = this.donations.create({
       user_id: resolvedUserId,
       donor_name: donorName,
@@ -92,9 +94,9 @@ export class DonationsService {
       donor_email: email ? email.trim().toLowerCase() : null,
       cause: cause.trim(),
       amount: dto.amount,
-      status: 'PENDING',
-      remark: dto.remark?.trim() || 'Donation from Website',
-      source: dto.source?.trim() || 'Website',
+      status,
+      remark: dto.remark?.trim() || 'Donation from Web App',
+      source: dto.source?.trim() || 'Web App',
       created_by: resolvedUserId,
       updated_by: resolvedUserId,
     });
