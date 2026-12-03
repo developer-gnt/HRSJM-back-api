@@ -1,3 +1,4 @@
+import { randomBytes } from 'crypto';
 import {
   BadRequestException,
   ForbiddenException,
@@ -35,6 +36,14 @@ function toValidUuid(val?: string | null): string | undefined {
 @Injectable()
 export class CashfreeOrdersService {
   private readonly logger = new Logger(CashfreeOrdersService.name);
+  private readonly verifyLocks = new Map<string, Promise<any>>();
+
+  private buildUniqueOrderId(prefix: string, ref: string): string {
+    const cleanRef = ref.replace(/[^a-zA-Z0-9]/g, '').slice(0, 14);
+    const ts = Date.now().toString(36);
+    const rand = randomBytes(3).toString('hex');
+    return `${prefix}_${cleanRef}_${ts}${rand}`.slice(0, 45);
+  }
 
   private async getDbUser(userId?: string | null): Promise<UserEntity | null> {
     const validId = toValidUuid(userId);
@@ -254,7 +263,7 @@ export class CashfreeOrdersService {
 
     const orderAmount = Number(dto.amount !== undefined && dto.amount > 0 ? dto.amount : payment.amount);
     // Cashfree order_id max length is 45 chars
-    const orderId = `hrsjm_don_${payment.id.replace(/-/g, '').slice(0, 16)}_${Date.now().toString(36)}`;
+    const orderId = this.buildUniqueOrderId('hrsjm_don', payment.id);
 
     // Prioritize mobile number fetched from current user's database record
     const rawPhone = dbUser?.mobile_number || dto.customer_phone || payment.donation?.donor_mobile || '';
@@ -454,7 +463,7 @@ export class CashfreeOrdersService {
       const orderAmount = renewalQuote
         ? renewalQuote.total_payable
         : Number(dto.amount !== undefined && dto.amount > 0 ? dto.amount : payment.amount);
-      const orderId = `hrsjm_mem_${payment.id.replace(/-/g, '').slice(0, 16)}_${Date.now().toString(36)}`;
+      const orderId = this.buildUniqueOrderId('hrsjm_mem', payment.id);
 
       // Prioritize mobile number fetched from current user's database record
       const rawPhone = dbUser?.mobile_number || dto.customer_phone || payment.user?.mobile_number || '';
@@ -528,7 +537,7 @@ export class CashfreeOrdersService {
     }
 
     const safeRef = (dto.reference_id || `reg_${Date.now()}`).replace(/[^a-zA-Z0-9]/g, '').slice(0, 14);
-    const orderId = `hrsjm_mem_${safeRef}_${Date.now().toString(36)}`;
+    const orderId = this.buildUniqueOrderId('hrsjm_mem', safeRef);
 
     const rawPhone = dto.customer_phone || '';
     const cleanPhone = rawPhone.replace(/\D/g, '').slice(-10);
@@ -576,6 +585,19 @@ export class CashfreeOrdersService {
   }
 
   async verifyOrder(orderId: string, actingUserId?: string) {
+    const existingLock = this.verifyLocks.get(orderId);
+    if (existingLock) {
+      return existingLock;
+    }
+
+    const runPromise = this.verifyOrderInternal(orderId, actingUserId).finally(() => {
+      this.verifyLocks.delete(orderId);
+    });
+    this.verifyLocks.set(orderId, runPromise);
+    return runPromise;
+  }
+
+  private async verifyOrderInternal(orderId: string, actingUserId?: string) {
     const validActingUserId = this.toValidUuidOrNull(actingUserId);
 
     // 1. Identify which payment belongs to this orderId
@@ -821,8 +843,9 @@ export class CashfreeOrdersService {
     if (!successfulAttempt) {
       const latestAttempt = attempts.length > 0 ? attempts[attempts.length - 1] : null;
 
-      // In-flight / Pending check: do not prematurely fail when bank response is delayed or in-progress
+      // In-flight / Pending check: do not prematurely fail when bank response is delayed or Cashfree is temporarily unreachable
       const isPending =
+        !cfOrder ||
         attempts.some((att: any) => att.payment_status === 'PENDING') ||
         (latestAttempt && latestAttempt.payment_status === 'PENDING') ||
         (!latestAttempt && cfOrder?.order_status === 'ACTIVE') ||

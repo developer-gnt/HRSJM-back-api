@@ -687,9 +687,11 @@ export class DonationPaymentsService implements OnModuleInit {
       if (savedPayment.user_id) {
         try {
           donorUser = await manager.findOne(UserEntity, {
+            select: ['id', 'full_name'],
             where: { id: savedPayment.user_id },
           });
           donorMembership = await manager.findOne(MembershipEntity, {
+            select: ['id', 'membership_number', 'created_at'],
             where: { user_id: savedPayment.user_id },
             order: { created_at: 'DESC' },
           });

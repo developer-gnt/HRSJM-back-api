@@ -105,7 +105,8 @@ export class TransactionsService {
     // 2. Fetch membership payments
     const mpQb = this.membershipPaymentsRepo
       .createQueryBuilder('mp')
-      .leftJoinAndSelect('mp.membership', 'm')
+      .leftJoin('mp.membership', 'm')
+      .addSelect(['m.id', 'm.membership_number'])
       .leftJoinAndSelect('mp.receipt', 'r')
       .where('mp.user_id = :userId', { userId })
       .orderBy('mp.created_at', 'DESC');
