@@ -347,8 +347,8 @@ export class MailService implements OnModuleInit {
                 मानव अधिकार एवं सामाजिक न्याय मिशन
               </p>
               <p style="margin: 0; color: #cbd5e1; font-size: 11px; line-height: 1.4;">
-                Regd. No: <strong>HR/0092/2019</strong> • PAN: <strong>AABTH4589K</strong> • NITI Aayog: <strong>DL/2021/0284719</strong><br/>
-                80G URN: <strong>AABTH4589KF20214</strong> • 12A URN: <strong>AAATH1234KE20212</strong><br/>
+                Regd. No: <strong>HR018201200116</strong> • PAN: <strong>AAAAH9154M</strong><br/>
+                80G URN: <strong>AAAAH9154MF20214</strong> • 12A URN: <strong>AAATH1234KE20212</strong><br/>
                 National Secretariat: Central Janpath, New Delhi - 110001 • Web: www.hrsjm.org
               </p>
             </td>
@@ -405,7 +405,7 @@ export class MailService implements OnModuleInit {
                     Section 80G Registration URN
                   </td>
                   <td style="padding: 10px 16px; font-size: 13px; font-weight: 800; color: #B45309; font-family: monospace; border-bottom: 1px solid #e2e8f0;">
-                    AABTH4589KF20214
+                    AAAAH9154MF20214
                   </td>
                 </tr>
                 <tr>
@@ -492,7 +492,7 @@ export class MailService implements OnModuleInit {
                 <tr>
                   <td style="padding: 14px 16px; font-size: 12px; line-height: 1.55; color: #713f12;">
                     <strong>🏛️ Statutory Endorsement under Section 80G(5)(vi):</strong><br/>
-                    Certified that donations to Human Rights And Social Justice Mission are entitled to a <strong>50% deduction from taxable income</strong> (Deductible limit: <strong>${halfDeductible}</strong>) under Section 80G of the Income Tax Act, 1961 vide Unique Registration Number (URN) <strong>AABTH4589KF20214</strong> dated 12/04/2021. No commercial benefit, goods, or services were provided in return for this contribution.
+                    Certified that donations to Human Rights And Social Justice Mission are entitled to a <strong>50% deduction from taxable income</strong> (Deductible limit: <strong>${halfDeductible}</strong>) under Section 80G of the Income Tax Act, 1961 vide Unique Registration Number (URN) <strong>AAAAH9154MF20214</strong> dated 12/04/2021. No commercial benefit, goods, or services were provided in return for this contribution.
                   </td>
                 </tr>
               </table>
@@ -543,7 +543,7 @@ export class MailService implements OnModuleInit {
     const plainText = `
 Human Rights And Social Justice Mission (HRSJM)
 मानव अधिकार एवं सामाजिक न्याय मिशन
-Regd. No: HR/0092/2019 • PAN: AABTH4589K • 80G URN: AABTH4589KF20214
+Regd. No: HR018201200116 • PAN: AAAAH9154M • 80G URN: AAAAH9154MF20214
 
 Dear ${cleanDonorName},
 
@@ -553,8 +553,8 @@ OFFICIAL STATUTORY 80G DONATION RECEIPT
 --------------------------------------------------------------------------------
 Receipt Number : ${receiptNumber}
 Organization   : Human Rights And Social Justice Mission
-80G Reg. URN   : AABTH4589KF20214 (50% Tax Exemption Claimable)
-NGO PAN        : AABTH4589K
+80G Reg. URN   : AAAAH9154MF20214 (50% Tax Exemption Claimable)
+NGO PAN        : AAAAH9154M
 Donor Name     : ${cleanDonorName}
 Donor PAN      : ${panText}
 Amount         : ${formattedAmount} (${amountInWords})
@@ -2540,7 +2540,7 @@ You can reply directly to this email to respond to ${submitterEmail}.
       <div style="margin-bottom: 10px; text-align: center;">
         <img src="cid:hrsjm_logo" alt="HRSJM Crest" width="68" height="auto" style="display: block; margin: 0 auto; width: 68px; max-width: 68px; height: auto; border: 0;" />
       </div>
-      <h2>HUMAN RIGHTS &amp; SOCIAL JUSTICE MISSION</h2>
+      <h2>Human Rights And Social Justice Mission</h2>
       <p>Official Account Security</p>
     </div>
     <div class="content">
@@ -2568,7 +2568,7 @@ You can reply directly to this email to respond to ${submitterEmail}.
       </p>
     </div>
     <div class="footer">
-      Human Rights &amp; Social Justice Mission (HRSJM)<br>
+      Human Rights And Social Justice Mission (HRSJM)<br>
       National IT &amp; Security Division · <a href="https://hrsjm.org" style="color: #0B2F52; text-decoration: none;">hrsjm.org</a> · New Delhi, India
     </div>
   </div>

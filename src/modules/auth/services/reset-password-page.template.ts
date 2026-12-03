@@ -385,7 +385,7 @@ export function getResetPasswordPageHtml(prefillToken = ''): string {
           <path d="M6 14l2-3 2 3H6zm8 0l2-3 2 3h-4z"/>
         </svg>
       </div>
-      <h1 class="brand-title">Human Rights &amp; Social Justice Mission</h1>
+      <h1 class="brand-title">Human Rights And Social Justice Mission</h1>
       <p class="brand-subtitle">National Security &amp; Member Portal</p>
     </div>
 
