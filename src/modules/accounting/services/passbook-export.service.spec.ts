@@ -182,7 +182,7 @@ describe('PassbookExportService', () => {
 
       const csvString = result.buffer.toString('utf-8');
       expect(csvString.charCodeAt(0)).toBe(0xfeff); // UTF-8 BOM
-      expect(csvString).toContain('HUMAN RIGHTS & SOCIAL JUSTICE MISSION');
+      expect(csvString).toContain('Human Rights And Social Justice Mission');
       expect(csvString).toContain('REC-20261010-00001');
       expect(csvString).toContain('EXP-20261012-00001');
       expect(csvString).toContain('TOTALS');

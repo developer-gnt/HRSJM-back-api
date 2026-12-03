@@ -107,7 +107,7 @@ export class MailService implements OnModuleInit {
     this.fromName =
       this.configService.get<string>('mail.fromName') ||
       process.env.SMTP_FROM_NAME ||
-      'Human Rights & Social Justice Mission (HRSJM)';
+      'Human Rights And Social Justice Mission (HRSJM)';
     this.adminNotificationRecipient =
       this.configService.get<string>('mail.adminRecipient') ||
       process.env.ADMIN_NOTIFICATION_EMAIL ||
@@ -297,15 +297,15 @@ export class MailService implements OnModuleInit {
 
     const displayDate = receiptDate
       ? new Date(receiptDate).toLocaleDateString('en-IN', {
-          day: '2-digit',
-          month: 'long',
-          year: 'numeric',
-        })
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+      })
       : new Date().toLocaleDateString('en-IN', {
-          day: '2-digit',
-          month: 'long',
-          year: 'numeric',
-        });
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+      });
     const causeText = cause?.trim() || 'General Support & Human Rights Protection';
     const methodText = paymentMethod || 'Online (Cashfree Payment Gateway)';
     const panText = donorPan?.trim() || 'Available on record';
@@ -317,7 +317,7 @@ export class MailService implements OnModuleInit {
     const receiptTargetId = donationId || receiptNumber;
     const receiptUrl = `${baseUrl.replace(/\/+$/, '')}/donations/${receiptTargetId}/receipt`;
 
-    const subject = `Official 80G Donation Receipt #${receiptNumber} - Human Rights & Social Justice Mission`;
+    const subject = `Official 80G Donation Receipt #${receiptNumber} - Human Rights And Social Justice Mission`;
 
     const html = `
 <!DOCTYPE html>
@@ -341,10 +341,10 @@ export class MailService implements OnModuleInit {
                 <img src="cid:hrsjm_logo" alt="HRSJM Official Crest" width="76" height="auto" style="display: block; margin: 0 auto 10px auto; width: 76px; max-width: 76px; height: auto; border: 0;" />
               </div>
               <h1 style="margin: 0 0 4px 0; color: #ffffff; font-size: 21px; font-weight: 800; letter-spacing: 0.5px; font-family: Georgia, serif;">
-                HUMAN RIGHTS & SOCIAL JUSTICE MISSION
+                Human Rights And Social Justice Mission
               </h1>
               <p style="margin: 0 0 6px 0; color: #FAD465; font-size: 14px; font-weight: 700;">
-                मानव अधिकार एवं सामाजिक न्याय संरक्षण ट्रस्ट
+                मानव अधिकार एवं सामाजिक न्याय मिशन
               </p>
               <p style="margin: 0; color: #cbd5e1; font-size: 11px; line-height: 1.4;">
                 Regd. No: <strong>HR/0092/2019</strong> • PAN: <strong>AABTH4589K</strong> • NITI Aayog: <strong>DL/2021/0284719</strong><br/>
@@ -380,7 +380,7 @@ export class MailService implements OnModuleInit {
               </h2>
 
               <p style="margin: 0 0 16px 0; font-size: 14px; line-height: 1.6; color: #334155;">
-                We gratefully acknowledge receipt of your voluntary donation to the <strong>Human Rights & Social Justice Mission</strong>. Your contribution directly funds vital legal redressal, human rights defense, and humanitarian assistance for vulnerable citizens.
+                We gratefully acknowledge receipt of your voluntary donation to the <strong>Human Rights And Social Justice Mission</strong>. Your contribution directly funds vital legal redressal, human rights defense, and humanitarian assistance for vulnerable citizens.
               </p>
 
               <!-- Detailed Receipt Summary Slip -->
@@ -397,7 +397,7 @@ export class MailService implements OnModuleInit {
                     Organization Legal Name
                   </td>
                   <td style="padding: 10px 16px; font-size: 13px; font-weight: 700; color: #011F39; border-bottom: 1px solid #e2e8f0;">
-                    Human Rights & Social Justice Mission
+                    Human Rights And Social Justice Mission
                   </td>
                 </tr>
                 <tr>
@@ -464,9 +464,8 @@ export class MailService implements OnModuleInit {
                     ${methodText}
                   </td>
                 </tr>
-                ${
-                  gatewayPaymentId
-                    ? `<tr>
+                ${gatewayPaymentId
+        ? `<tr>
                         <td style="padding: 10px 16px; font-size: 13px; color: #64748b;">
                           Payment ID / Reference
                         </td>
@@ -474,8 +473,8 @@ export class MailService implements OnModuleInit {
                           ${gatewayPaymentId}
                         </td>
                       </tr>`
-                    : ''
-                }
+        : ''
+      }
               </table>
 
               <!-- Action Call to Print/Download Button -->
@@ -493,7 +492,7 @@ export class MailService implements OnModuleInit {
                 <tr>
                   <td style="padding: 14px 16px; font-size: 12px; line-height: 1.55; color: #713f12;">
                     <strong>🏛️ Statutory Endorsement under Section 80G(5)(vi):</strong><br/>
-                    Certified that donations to Human Rights & Social Justice Mission are entitled to a <strong>50% deduction from taxable income</strong> (Deductible limit: <strong>${halfDeductible}</strong>) under Section 80G of the Income Tax Act, 1961 vide Unique Registration Number (URN) <strong>AABTH4589KF20214</strong> dated 12/04/2021. No commercial benefit, goods, or services were provided in return for this contribution.
+                    Certified that donations to Human Rights And Social Justice Mission are entitled to a <strong>50% deduction from taxable income</strong> (Deductible limit: <strong>${halfDeductible}</strong>) under Section 80G of the Income Tax Act, 1961 vide Unique Registration Number (URN) <strong>AABTH4589KF20214</strong> dated 12/04/2021. No commercial benefit, goods, or services were provided in return for this contribution.
                   </td>
                 </tr>
               </table>
@@ -511,7 +510,7 @@ export class MailService implements OnModuleInit {
                       K. S. Rathore
                     </span>
                     <strong>Authorized Signatory / National Treasurer</strong><br/>
-                    <span style="color: #64748b;">Human Rights & Social Justice Mission</span>
+                    <span style="color: #64748b;">Human Rights And Social Justice Mission</span>
                   </td>
                 </tr>
               </table>
@@ -522,7 +521,7 @@ export class MailService implements OnModuleInit {
           <tr>
             <td style="background-color: #011F39; padding: 22px 28px; text-align: center; color: #94a3b8; font-size: 11.5px; line-height: 1.55;">
               <p style="margin: 0 0 6px 0; color: #FAD465; font-weight: 700;">
-                Human Rights & Social Justice Mission (HRSJM)
+                Human Rights And Social Justice Mission (HRSJM)
               </p>
               <p style="margin: 0 0 10px 0;">
                 Dedicated to the preservation of Constitutional Rights, Equality, and Social Welfare.
@@ -542,18 +541,18 @@ export class MailService implements OnModuleInit {
     `;
 
     const plainText = `
-HUMAN RIGHTS & SOCIAL JUSTICE MISSION (HRSJM)
-मानव अधिकार एवं सामाजिक न्याय संरक्षण ट्रस्ट
+Human Rights And Social Justice Mission (HRSJM)
+मानव अधिकार एवं सामाजिक न्याय मिशन
 Regd. No: HR/0092/2019 • PAN: AABTH4589K • 80G URN: AABTH4589KF20214
 
 Dear ${cleanDonorName},
 
-On behalf of the entire team and trustees at Human Rights & Social Justice Mission (HRSJM), we express our heartfelt gratitude for your generous donation.
+On behalf of the entire team and trustees at Human Rights And Social Justice Mission (HRSJM), we express our heartfelt gratitude for your generous donation.
 
 OFFICIAL STATUTORY 80G DONATION RECEIPT
 --------------------------------------------------------------------------------
 Receipt Number : ${receiptNumber}
-Organization   : Human Rights & Social Justice Mission
+Organization   : Human Rights And Social Justice Mission
 80G Reg. URN   : AABTH4589KF20214 (50% Tax Exemption Claimable)
 NGO PAN        : AABTH4589K
 Donor Name     : ${cleanDonorName}
@@ -568,10 +567,10 @@ View & Print Official Receipt:
 ${receiptUrl}
 
 Tax Exemption Clause:
-Donations to Human Rights & Social Justice Mission are eligible for 50% tax deduction under Section 80G(5)(vi) of the Income Tax Act, 1961.
+Donations to Human Rights And Social Justice Mission are eligible for 50% tax deduction under Section 80G(5)(vi) of the Income Tax Act, 1961.
 
 With warm regards and solidarity,
-Human Rights & Social Justice Mission (HRSJM)
+Human Rights And Social Justice Mission (HRSJM)
 National Headquarters, Central Janpath, New Delhi - 110001
 Web: www.hrsjm.org
     `.trim();
@@ -618,7 +617,7 @@ Web: www.hrsjm.org
     const text = `
 Dear ${memberName},
 
-Welcome to Human Rights & Social Justice Mission (HRSJM).
+Welcome to Human Rights And Social Justice Mission (HRSJM).
 Your membership application and fee payment of ₹${amount || 0} (${categoryName || 'General Membership'}) has been received and verified.
 
 Receipt Number: ${receiptNumber || 'N/A'}
@@ -626,7 +625,7 @@ Receipt Number: ${receiptNumber || 'N/A'}
 Thank you for joining our mission to uphold human rights and social justice.
 
 Warm regards,
-Human Rights & Social Justice Mission (HRSJM)
+Human Rights And Social Justice Mission (HRSJM)
     `.trim();
 
     const result = await this.sendMail({
@@ -672,21 +671,21 @@ Human Rights & Social Justice Mission (HRSJM)
     })}`;
     const displayDate = paymentDate
       ? new Date(paymentDate).toLocaleString('en-IN', {
-          day: '2-digit',
-          month: 'long',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: true,
-        })
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      })
       : new Date().toLocaleString('en-IN', {
-          day: '2-digit',
-          month: 'long',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: true,
-        });
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      });
     const txnRef = transactionId || paymentOrderRef || 'N/A';
     const methodText = paymentMethod || 'Online (Cashfree Payment Gateway)';
     const statusText = status === 'APPROVED' ? 'Approved & Active' : 'Under Review (Pending Verification)';
@@ -715,10 +714,10 @@ Human Rights & Social Justice Mission (HRSJM)
                 <img src="cid:hrsjm_logo" alt="HRSJM Crest" width="76" height="auto" style="display: block; margin: 0 auto 10px auto; width: 76px; max-width: 76px; height: auto; border: 0;" />
               </div>
               <h1 style="margin: 0 0 6px 0; color: #ffffff; font-size: 20px; font-weight: 700; letter-spacing: 0.5px;">
-                HUMAN RIGHTS & SOCIAL JUSTICE MISSION
+                Human Rights And Social Justice Mission
               </h1>
               <p style="margin: 0; color: #fbbf24; font-size: 13px; font-weight: 600; letter-spacing: 1px;">
-                मानव अधिकार - सामाजिक न्याय
+                मानव अधिकार एवं सामाजिक न्याय मिशन
               </p>
             </td>
           </tr>
@@ -752,7 +751,7 @@ Human Rights & Social Justice Mission (HRSJM)
               </h3>
 
               <p style="margin: 0 0 16px 0; font-size: 14px; line-height: 1.6; color: #334155;">
-                Thank you for applying for membership with the <strong>Human Rights & Social Justice Mission (HRSJM)</strong>. We have successfully received and verified your registration fee of <strong>${formattedAmount}</strong>.
+                Thank you for applying for membership with the <strong>Human Rights And Social Justice Mission (HRSJM)</strong>. We have successfully received and verified your registration fee of <strong>${formattedAmount}</strong>.
               </p>
 
               <!-- Payment & Application Summary Box -->
@@ -863,7 +862,7 @@ Human Rights & Social Justice Mission (HRSJM)
                 With warm regards,
               </p>
               <p style="margin: 4px 0 0 0; font-size: 15px; font-weight: 700; color: #0f172a;">
-                Human Rights & Social Justice Mission
+                Human Rights And Social Justice Mission
               </p>
               <p style="margin: 2px 0 0 0; font-size: 12px; color: #64748b;">
                 National Headquarters, New Delhi, India • <a href="https://hrsjm.org" style="color: #2563eb; text-decoration: none;">hrsjm.org</a>
@@ -875,7 +874,7 @@ Human Rights & Social Justice Mission (HRSJM)
           <tr>
             <td style="background-color: #0f172a; padding: 20px 30px; text-align: center; color: #94a3b8; font-size: 12px; line-height: 1.5;">
               <p style="margin: 0 0 6px 0; color: #cbd5e1; font-weight: 600;">
-                Human Rights & Social Justice Mission (HRSJM)
+                Human Rights And Social Justice Mission (HRSJM)
               </p>
               <p style="margin: 0;">
                 This is an automated payment confirmation and acknowledgment email. Please save this email for your records.
@@ -892,14 +891,14 @@ Human Rights & Social Justice Mission (HRSJM)
     `;
 
     const plainText = `
-HUMAN RIGHTS & SOCIAL JUSTICE MISSION (HRSJM)
-मानव अधिकार - सामाजिक न्याय
+Human Rights And Social Justice Mission (HRSJM)
+मानव अधिकार एवं सामाजिक न्याय मिशन
 
 PAYMENT SUCCESSFUL & MEMBERSHIP APPLICATION RECEIVED
 ------------------------------------------------------
 Dear ${cleanName},
 
-Thank you for completing your membership registration payment with Human Rights & Social Justice Mission (HRSJM). Your payment has been confirmed.
+Thank you for completing your membership registration payment with Human Rights And Social Justice Mission (HRSJM). Your payment has been confirmed.
 
 PAYMENT & APPLICATION DETAILS:
 - Application Reference No : ${applicationRef}
@@ -920,7 +919,7 @@ WHAT HAPPENS NEXT:
 For support, quote your Reference Number (${applicationRef}) and contact support@hrsjm.org.
 
 Warm regards,
-Human Rights & Social Justice Mission (HRSJM)
+Human Rights And Social Justice Mission (HRSJM)
 National Headquarters, New Delhi, India
 https://hrsjm.org
     `.trim();
@@ -987,21 +986,21 @@ https://hrsjm.org
     const cleanPhone = complainantPhone?.trim() || 'Not Provided';
     const displayDate = submittedAt
       ? new Date(submittedAt).toLocaleString('en-IN', {
-          day: '2-digit',
-          month: 'long',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: true,
-        })
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      })
       : new Date().toLocaleString('en-IN', {
-          day: '2-digit',
-          month: 'long',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: true,
-        });
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      });
 
     const statusText = status || 'Submitted & Under Review (समीक्षाधीन)';
     const subject = `Complaint Registered: HRSJM Grievance Acknowledgement (${ticketId})`;
@@ -1028,10 +1027,10 @@ https://hrsjm.org
                 <img src="cid:hrsjm_logo" alt="HRSJM Crest" width="76" height="auto" style="display: block; margin: 0 auto 10px auto; width: 76px; max-width: 76px; height: auto; border: 0;" />
               </div>
               <h1 style="margin: 0 0 6px 0; color: #ffffff; font-size: 20px; font-weight: 700; letter-spacing: 0.5px;">
-                HUMAN RIGHTS & SOCIAL JUSTICE MISSION
+                Human Rights And Social Justice Mission
               </h1>
               <p style="margin: 0; color: #fbbf24; font-size: 13px; font-weight: 600; letter-spacing: 1px;">
-                मानव अधिकार - सामाजिक न्याय
+                मानव अधिकार एवं सामाजिक न्याय मिशन
               </p>
             </td>
           </tr>
@@ -1065,7 +1064,7 @@ https://hrsjm.org
               </h3>
 
               <p style="margin: 0 0 16px 0; font-size: 14px; line-height: 1.6; color: #334155;">
-                Thank you for reaching out to the <strong>Human Rights & Social Justice Mission (HRSJM)</strong>. We have successfully registered your grievance regarding <strong>${complaintType}</strong>.
+                Thank you for reaching out to the <strong>Human Rights And Social Justice Mission (HRSJM)</strong>. We have successfully registered your grievance regarding <strong>${complaintType}</strong>.
               </p>
 
               <p style="margin: 0 0 20px 0; font-size: 14px; line-height: 1.6; color: #334155;">
@@ -1188,7 +1187,7 @@ https://hrsjm.org
                 With warm regards,
               </p>
               <p style="margin: 4px 0 0 0; font-size: 15px; font-weight: 700; color: #0f172a;">
-                Human Rights & Social Justice Mission
+                Human Rights And Social Justice Mission
               </p>
               <p style="margin: 2px 0 0 0; font-size: 12px; color: #64748b;">
                 National Grievance Cell • <a href="https://hrsjm.org" style="color: #2563eb; text-decoration: none;">hrsjm.org</a>
@@ -1200,7 +1199,7 @@ https://hrsjm.org
           <tr>
             <td style="background-color: #0f172a; padding: 20px 30px; text-align: center; color: #94a3b8; font-size: 12px; line-height: 1.5;">
               <p style="margin: 0 0 6px 0; color: #cbd5e1; font-weight: 600;">
-                Human Rights & Social Justice Mission (HRSJM)
+                Human Rights And Social Justice Mission (HRSJM)
               </p>
               <p style="margin: 0;">
                 This is an automated grievance acknowledgment. Please retain your Ticket ID for tracking.
@@ -1217,14 +1216,14 @@ https://hrsjm.org
     `;
 
     const plainText = `
-HUMAN RIGHTS & SOCIAL JUSTICE MISSION (HRSJM)
-मानव अधिकार - सामाजिक न्याय
+Human Rights And Social Justice Mission (HRSJM)
+मानव अधिकार एवं सामाजिक न्याय मिशन
 
 COMPLAINT / GRIEVANCE ACKNOWLEDGEMENT
 ------------------------------------------------------
 Dear ${cleanName},
 
-Thank you for contacting Human Rights & Social Justice Mission (HRSJM).
+Thank you for contacting Human Rights And Social Justice Mission (HRSJM).
 We have received your complaint regarding: ${complaintType}
 
 COMPLAINT DETAILS:
@@ -1248,7 +1247,7 @@ Your information is kept strictly confidential.
 For any queries, quote your Ticket ID (${ticketId}) and contact grievance@hrsjm.org or support@hrsjm.org.
 
 Warm regards,
-Human Rights & Social Justice Mission (HRSJM)
+Human Rights And Social Justice Mission (HRSJM)
 https://hrsjm.org
     `.trim();
 
@@ -1310,21 +1309,21 @@ https://hrsjm.org
     const cleanName = complainantName?.trim() || 'Citizen';
     const displayDate = updatedAt
       ? new Date(updatedAt).toLocaleString('en-IN', {
-          day: '2-digit',
-          month: 'long',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: true,
-        })
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      })
       : new Date().toLocaleString('en-IN', {
-          day: '2-digit',
-          month: 'long',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: true,
-        });
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      });
 
     let statusTitle = '';
     let statusSubtitle = '';
@@ -1347,7 +1346,7 @@ https://hrsjm.org
       statusBadgeColor = '#065f46';
       statusBadgeBg = '#d1fae5';
       actionExplanation =
-        'Your complaint has been successfully reviewed, processed, and marked as Resolved by the Human Rights & Social Justice Mission administration.';
+        'Your complaint has been successfully reviewed, processed, and marked as Resolved by the Human Rights And Social Justice Mission administration.';
       emailSubject = `[HRSJM] Ticket Resolved: ${ticketId}`;
     } else if (status === 'CLOSED') {
       statusTitle = 'Complaint Ticket Closed';
@@ -1355,7 +1354,7 @@ https://hrsjm.org
       statusBadgeColor = '#991b1b';
       statusBadgeBg = '#fee2e2';
       actionExplanation =
-        'Your support ticket has been closed by the administration. Thank you for connecting with the Human Rights & Social Justice Mission.';
+        'Your support ticket has been closed by the administration. Thank you for connecting with the Human Rights And Social Justice Mission.';
       emailSubject = `[HRSJM] Ticket Closed: ${ticketId}`;
     } else {
       statusTitle = `Ticket Status Updated to ${status}`;
@@ -1395,10 +1394,10 @@ https://hrsjm.org
                 <img src="cid:hrsjm_logo" alt="HRSJM Crest" width="76" height="auto" style="display: block; margin: 0 auto 10px auto; width: 76px; max-width: 76px; height: auto; border: 0;" />
               </div>
               <h1 style="margin: 0 0 6px 0; color: #ffffff; font-size: 20px; font-weight: 700; letter-spacing: 0.5px;">
-                HUMAN RIGHTS & SOCIAL JUSTICE MISSION
+                Human Rights And Social Justice Mission
               </h1>
               <p style="margin: 0; color: #fbbf24; font-size: 13px; font-weight: 600; letter-spacing: 1px;">
-                मानव अधिकार • सामाजिक न्याय
+                मानव अधिकार एवं सामाजिक न्याय मिशन
               </p>
             </td>
           </tr>
@@ -1479,7 +1478,7 @@ https://hrsjm.org
           <tr>
             <td style="background-color: #f8fafc; padding: 24px 30px; border-top: 1px solid #e2e8f0; text-align: center; font-size: 12px; color: #94a3b8; line-height: 1.6;">
               <p style="margin: 0 0 6px 0; font-weight: 600; color: #64748b;">
-                Human Rights & Social Justice Mission (HRSJM)
+                Human Rights And Social Justice Mission (HRSJM)
               </p>
               <p style="margin: 0;">
                 Official correspondence from the Grievance & Legal Redressal Cell.
@@ -1495,8 +1494,8 @@ https://hrsjm.org
     `;
 
     const plainText = `
-HUMAN RIGHTS & SOCIAL JUSTICE MISSION (HRSJM)
-मानव अधिकार - सामाजिक न्याय
+Human Rights And Social Justice Mission (HRSJM)
+मानव अधिकार एवं सामाजिक न्याय मिशन
 
 TICKET STATUS UPDATE: ${status}
 ------------------------------------------------------
@@ -1514,7 +1513,7 @@ ${note ? `OFFICIAL ADMINISTRATION NOTE:\n${note}\n\n` : ''}TICKET DETAILS:
 If you have any questions or require further guidance, contact grievance@hrsjm.org or support@hrsjm.org quoting your Ticket ID (${ticketId}).
 
 Warm regards,
-Human Rights & Social Justice Mission (HRSJM)
+Human Rights And Social Justice Mission (HRSJM)
 https://hrsjm.org
     `.trim();
 
@@ -1557,14 +1556,14 @@ https://hrsjm.org
     const statusBadge = isApproved
       ? { label: 'APPROVED & ACTIVE', bg: '#DCFCE7', text: '#15803D', border: '#86EFAC' }
       : isRejected
-      ? { label: 'APPLICATION NOT APPROVED', bg: '#FEE2E2', text: '#B91C1C', border: '#FCA5A5' }
-      : { label: 'UNDER REVIEW', bg: '#FEF3C7', text: '#B45309', border: '#FCD34D' };
+        ? { label: 'APPLICATION NOT APPROVED', bg: '#FEE2E2', text: '#B91C1C', border: '#FCA5A5' }
+        : { label: 'UNDER REVIEW', bg: '#FEF3C7', text: '#B45309', border: '#FCD34D' };
 
     const emailSubject = isApproved
       ? `🎉 Congratulations! Your HRSJM Membership #${membershipNumber} is Approved`
       : isRejected
-      ? `Important: HRSJM Membership Application Update (${membershipNumber})`
-      : `Update: Your HRSJM Membership Application #${membershipNumber} is Under Review`;
+        ? `Important: HRSJM Membership Application Update (${membershipNumber})`
+        : `Update: Your HRSJM Membership Application #${membershipNumber} is Under Review`;
 
     const html = `
 <!DOCTYPE html>
@@ -1599,8 +1598,8 @@ https://hrsjm.org
   <div class="card">
     <div class="gold-bar"></div>
     <div class="header">
-      <h1>HUMAN RIGHTS & SOCIAL JUSTICE MISSION</h1>
-      <p>राष्ट्रीय मानवाधिकार एवं सामाजिक न्याय मिशन · Official Membership Registry</p>
+      <h1>Human Rights And Social Justice Mission</h1>
+      <p>मानव अधिकार एवं सामाजिक न्याय मिशन · Official Membership Registry</p>
     </div>
     <div class="content">
       <div class="badge-wrap">
@@ -1609,10 +1608,10 @@ https://hrsjm.org
       <div class="greeting">Dear ${cleanName},</div>
       <div class="desc">
         ${isApproved
-          ? `We are pleased to inform you that your membership application with the <strong>Human Rights & Social Justice Mission (HRSJM)</strong> has been officially approved and activated by the administrative committee. Welcome to our dedicated mission for truth, equality, and constitutional protection across India.`
-          : isRejected
-          ? `Thank you for your interest in joining the Human Rights & Social Justice Mission. After reviewing your submitted documents and application profile, our administrative committee was unable to approve your application at this time.`
-          : `Your membership application with the Human Rights & Social Justice Mission is currently under active review by the verification committee.`}
+        ? `We are pleased to inform you that your membership application with the <strong>Human Rights And Social Justice Mission (HRSJM)</strong> has been officially approved and activated by the administrative committee. Welcome to our dedicated mission for truth, equality, and constitutional protection across India.`
+        : isRejected
+          ? `Thank you for your interest in joining the Human Rights And Social Justice Mission. After reviewing your submitted documents and application profile, our administrative committee was unable to approve your application at this time.`
+          : `Your membership application with the Human Rights And Social Justice Mission is currently under active review by the verification committee.`}
       </div>
 
       <table class="info-table">
@@ -1651,7 +1650,7 @@ https://hrsjm.org
       </div>
     </div>
     <div class="footer">
-      <strong>Human Rights & Social Justice Mission (HRSJM)</strong><br/>
+      <strong>Human Rights And Social Justice Mission (HRSJM)</strong><br/>
       National Headquarters, New Delhi, India<br/>
       <a href="https://hrsjm.org">www.hrsjm.org</a> · <a href="mailto:support@hrsjm.org">support@hrsjm.org</a>
     </div>
@@ -1661,16 +1660,16 @@ https://hrsjm.org
     `.trim();
 
     const plainText = `
-HUMAN RIGHTS & SOCIAL JUSTICE MISSION (HRSJM)
+Human Rights And Social Justice Mission (HRSJM)
 Membership Status Update: ${status}
 
 Dear ${cleanName},
 
 ${isApproved
-  ? `Congratulations! Your membership #${membershipNumber} with HRSJM has been approved and activated.`
-  : isRejected
-  ? `Your membership application #${membershipNumber} could not be approved at this time. Reason: ${rejectionReason || 'Document verification criteria not met'}.`
-  : `Your membership application #${membershipNumber} is currently under administrative review.`}
+        ? `Congratulations! Your membership #${membershipNumber} with HRSJM has been approved and activated.`
+        : isRejected
+          ? `Your membership application #${membershipNumber} could not be approved at this time. Reason: ${rejectionReason || 'Document verification criteria not met'}.`
+          : `Your membership application #${membershipNumber} is currently under administrative review.`}
 
 MEMBERSHIP DETAILS:
 - Membership Number: ${membershipNumber}
@@ -1681,7 +1680,7 @@ ${validUntil ? `- Validity Until: ${new Date(validUntil).toLocaleDateString('en-
 For assistance, contact membership@hrsjm.org.
 
 Warm regards,
-Human Rights & Social Justice Mission (HRSJM)
+Human Rights And Social Justice Mission (HRSJM)
 https://hrsjm.org
     `.trim();
 
@@ -1728,7 +1727,7 @@ https://hrsjm.org
   <div class="card">
     <div class="gold-bar"></div>
     <div class="header">
-      <h2 style="margin:0;font-size:18px;">HUMAN RIGHTS & SOCIAL JUSTICE MISSION</h2>
+      <h2 style="margin:0;font-size:18px;">Human Rights And Social Justice Mission</h2>
       <p style="margin:4px 0 0 0;font-size:12px;color:#cbd5e1;">Account Security Services</p>
     </div>
     <div class="content">
@@ -1756,7 +1755,7 @@ https://hrsjm.org
     `.trim();
 
     const plainText = `
-HUMAN RIGHTS & SOCIAL JUSTICE MISSION (HRSJM)
+Human Rights And Social Justice Mission (HRSJM)
 Temporary Account Password
 
 Hello ${cleanName},
@@ -1769,7 +1768,7 @@ Please sign in immediately and update your password under your Profile Settings.
 
 If you did not request this change, contact security@hrsjm.org immediately.
 
-Human Rights & Social Justice Mission (HRSJM)
+Human Rights And Social Justice Mission (HRSJM)
 https://hrsjm.org
     `.trim();
 
@@ -1818,7 +1817,7 @@ https://hrsjm.org
       <div style="margin-bottom: 10px; text-align: center;">
         <img src="cid:hrsjm_logo" alt="HRSJM Crest" width="68" height="auto" style="display: block; margin: 0 auto; width: 68px; max-width: 68px; height: auto; border: 0;" />
       </div>
-      <h2 style="margin:0;font-size:18px;">HUMAN RIGHTS & SOCIAL JUSTICE MISSION</h2>
+      <h2 style="margin:0;font-size:18px;">Human Rights And Social Justice Mission</h2>
       <p style="margin:4px 0 0 0;font-size:12px;color:#cbd5e1;">Legal & Humanitarian Assistance Wing</p>
     </div>
     <div class="content">
@@ -1854,7 +1853,7 @@ https://hrsjm.org
     `.trim();
 
     const plainText = `
-HUMAN RIGHTS & SOCIAL JUSTICE MISSION (HRSJM)
+Human Rights And Social Justice Mission (HRSJM)
 Assistance Request Confirmation
 
 Dear ${cleanName},
@@ -1870,7 +1869,7 @@ ${requestedAmount ? `- Amount: ₹${requestedAmount}\n` : ''}
 For inquiries, contact aid@hrsjm.org.
 
 Warm regards,
-Human Rights & Social Justice Mission (HRSJM)
+Human Rights And Social Justice Mission (HRSJM)
 https://hrsjm.org
     `.trim();
 
@@ -1899,14 +1898,14 @@ https://hrsjm.org
     const statusBadge = isApproved
       ? { label: status === 'DISBURSED' ? 'AID DISBURSED' : 'AID APPROVED', bg: '#DCFCE7', text: '#15803D', border: '#86EFAC' }
       : isRejected
-      ? { label: 'REQUEST NOT APPROVED', bg: '#FEE2E2', text: '#B91C1C', border: '#FCA5A5' }
-      : { label: 'UNDER REVIEW', bg: '#FEF3C7', text: '#B45309', border: '#FCD34D' };
+        ? { label: 'REQUEST NOT APPROVED', bg: '#FEE2E2', text: '#B91C1C', border: '#FCA5A5' }
+        : { label: 'UNDER REVIEW', bg: '#FEF3C7', text: '#B45309', border: '#FCD34D' };
 
     const emailSubject = isApproved
       ? `✅ Update: Your HRSJM Assistance Request ${requestId} is ${status === 'DISBURSED' ? 'Disbursed' : 'Approved'}`
       : isRejected
-      ? `Update Regarding Your Assistance Request ${requestId}`
-      : `Update: Assistance Request ${requestId} is Under Review`;
+        ? `Update Regarding Your Assistance Request ${requestId}`
+        : `Update: Assistance Request ${requestId} is Under Review`;
 
     const html = `
 <!DOCTYPE html>
@@ -1934,7 +1933,7 @@ https://hrsjm.org
       <div style="margin-bottom: 10px; text-align: center;">
         <img src="cid:hrsjm_logo" alt="HRSJM Crest" width="68" height="auto" style="display: block; margin: 0 auto; width: 68px; max-width: 68px; height: auto; border: 0;" />
       </div>
-      <h2 style="margin:0;font-size:18px;">HUMAN RIGHTS & SOCIAL JUSTICE MISSION</h2>
+      <h2 style="margin:0;font-size:18px;">Human Rights And Social Justice Mission</h2>
       <p style="margin:4px 0 0 0;font-size:12px;color:#cbd5e1;">Assistance & Relief Committee</p>
     </div>
     <div class="content">
@@ -1974,7 +1973,7 @@ https://hrsjm.org
     `.trim();
 
     const plainText = `
-HUMAN RIGHTS & SOCIAL JUSTICE MISSION (HRSJM)
+Human Rights And Social Justice Mission (HRSJM)
 Assistance Status Update: ${status}
 
 Dear ${cleanName},
@@ -1987,7 +1986,7 @@ ${notes ? `Committee Note: ${notes}\n` : ''}
 For questions, please contact aid@hrsjm.org.
 
 Warm regards,
-Human Rights & Social Justice Mission (HRSJM)
+Human Rights And Social Justice Mission (HRSJM)
 https://hrsjm.org
     `.trim();
 
@@ -2037,7 +2036,7 @@ https://hrsjm.org
       <div style="margin-bottom: 10px; text-align: center;">
         <img src="cid:hrsjm_logo" alt="HRSJM Crest" width="68" height="auto" style="display: block; margin: 0 auto; width: 68px; max-width: 68px; height: auto; border: 0;" />
       </div>
-      <h2 style="margin:0;font-size:18px;">HUMAN RIGHTS & SOCIAL JUSTICE MISSION</h2>
+      <h2 style="margin:0;font-size:18px;">Human Rights And Social Justice Mission</h2>
       <p style="margin:4px 0 0 0;font-size:12px;color:#cbd5e1;">Security Notice</p>
     </div>
     <div class="content">
@@ -2059,7 +2058,7 @@ https://hrsjm.org
     `.trim();
 
     const plainText = `
-HUMAN RIGHTS & SOCIAL JUSTICE MISSION (HRSJM)
+Human Rights And Social Justice Mission (HRSJM)
 Security Alert: Password Changed
 
 Hello ${cleanName},
@@ -2068,7 +2067,7 @@ The password for your HRSJM account was changed on ${displayDate}.
 
 If you did not authorize this change, please contact security@hrsjm.org immediately.
 
-Human Rights & Social Justice Mission (HRSJM)
+Human Rights And Social Justice Mission (HRSJM)
 https://hrsjm.org
     `.trim();
 
@@ -2103,7 +2102,7 @@ https://hrsjm.org
     });
 
     // 1. Citizen Acknowledgment Email
-    const citizenSubject = `Inquiry Received [${ref}] - Human Rights & Social Justice Mission`;
+    const citizenSubject = `Inquiry Received [${ref}] - Human Rights And Social Justice Mission`;
     const citizenHtml = `
 <!DOCTYPE html>
 <html lang="en">
@@ -2130,13 +2129,13 @@ https://hrsjm.org
       <div style="margin-bottom: 10px; text-align: center;">
         <img src="cid:hrsjm_logo" alt="HRSJM Crest" width="68" height="auto" style="display: block; margin: 0 auto; width: 68px; max-width: 68px; height: auto; border: 0;" />
       </div>
-      <h2 style="margin:0;font-size:18px;letter-spacing:0.5px;">HUMAN RIGHTS & SOCIAL JUSTICE MISSION</h2>
+      <h2 style="margin:0;font-size:18px;letter-spacing:0.5px;">Human Rights And Social Justice Mission</h2>
       <p style="margin:4px 0 0 0;font-size:12px;color:#cbd5e1;">Citizen Information & Helpdesk</p>
     </div>
     <div class="content">
       <h3 style="color:#0F2C59;margin-top:0;">Dear ${cleanName},</h3>
       <p style="font-size:14px;color:#475569;line-height:1.6;">
-        Thank you for reaching out to the <strong>Human Rights & Social Justice Mission (HRSJM)</strong>. We have received your message regarding: <strong>${cleanSubject}</strong>.
+        Thank you for reaching out to the <strong>Human Rights And Social Justice Mission (HRSJM)</strong>. We have received your message regarding: <strong>${cleanSubject}</strong>.
       </p>
       <div class="details-box">
         <div style="font-weight:700;color:#0F2C59;margin-bottom:8px;font-size:14px;">Your Submission Details:</div>
@@ -2166,7 +2165,7 @@ https://hrsjm.org
     `.trim();
 
     const citizenPlainText = `
-HUMAN RIGHTS & SOCIAL JUSTICE MISSION (HRSJM)
+Human Rights And Social Justice Mission (HRSJM)
 Inquiry Acknowledgment [${ref}]
 
 Dear ${cleanName},
@@ -2444,7 +2443,7 @@ ${message}
       </div>
     </div>
     <div class="footer">
-      Human Rights & Social Justice Mission (HRSJM) • Centralized Intake Portal<br/>
+      Human Rights And Social Justice Mission (HRSJM) • Centralized Intake Portal<br/>
       Notification delivered to: <strong>${targetRecipient}</strong>
     </div>
   </div>
@@ -2508,7 +2507,7 @@ You can reply directly to this email to respond to ${submitterEmail}.
     if (!recipientEmail || !recipientEmail.includes('@')) return false;
 
     const cleanName = recipientName?.trim() || 'Valued Member';
-    const emailSubject = `🔐 Reset Your Password - Human Rights & Social Justice Mission`;
+    const emailSubject = `🔐 Reset Your Password - Human Rights And Social Justice Mission`;
 
     const html = `
 <!DOCTYPE html>
@@ -2578,7 +2577,7 @@ You can reply directly to this email to respond to ${submitterEmail}.
     `.trim();
 
     const plainText = `
-HUMAN RIGHTS & SOCIAL JUSTICE MISSION (HRSJM)
+Human Rights And Social Justice Mission (HRSJM)
 Account Password Reset
 
 Hello ${cleanName},
@@ -2592,7 +2591,7 @@ This link is valid for ${expiresInMinutes} minutes and can only be used once.
 
 If you did not request this reset, you can safely ignore this email. Your password will remain unchanged.
 
-Human Rights & Social Justice Mission
+Human Rights And Social Justice Mission
 https://hrsjm.org
     `.trim();
 
