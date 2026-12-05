@@ -313,7 +313,7 @@ export class MailService implements OnModuleInit {
     const baseUrl =
       process.env.PASSWORD_RESET_BASE_URL ||
       process.env.FRONTEND_URL ||
-      'https://webapp.hrsjm.org';
+      'https://app.hrsjm.org';
     const receiptTargetId = donationId || receiptNumber;
     const receiptUrl = `${baseUrl.replace(/\/+$/, '')}/donations/${receiptTargetId}/receipt`;
 

@@ -201,7 +201,7 @@ async function bootstrap() {
   const defaultProductionOrigins = [
     'https://hrsjm.org',
     'https://www.hrsjm.org',
-    'https://webapp.hrsjm.org',
+    'https://app.hrsjm.org',
   ];
 
   const configuredOrigins = process.env.CORS_ORIGINS
@@ -229,7 +229,7 @@ async function bootstrap() {
         return callback(null, true);
       }
 
-      // Allow hrsjm.org and all subdomains (webapp.hrsjm.org, www.hrsjm.org, etc.)
+      // Allow hrsjm.org and all subdomains (app.hrsjm.org, www.hrsjm.org, etc.)
       if (/^https?:\/\/([a-z0-9-]+\.)*hrsjm\.org(:\d+)?$/i.test(origin)) {
         return callback(null, true);
       }
