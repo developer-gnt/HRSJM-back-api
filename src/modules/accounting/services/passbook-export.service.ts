@@ -485,7 +485,7 @@ export class PassbookExportService {
     const lines: string[] = [];
 
     // Header block
-    lines.push(`"Human Rights And Social Justice Mission"`);
+    lines.push(`"Human Rights and Social Justice Mission"`);
     lines.push(`"Official Passbook & Financial Statement"`);
     lines.push(`"Statement Period:","${data.periodLabel}"`);
     lines.push(`"Transaction Filter:","${data.transactionType}"`);
@@ -570,7 +570,7 @@ export class PassbookExportService {
     // 1. Organization Header Bar
     sheet.mergeCells('A1:J1');
     const headerCell = sheet.getCell('A1');
-    headerCell.value = 'Human Rights And Social Justice Mission';
+    headerCell.value = 'Human Rights and Social Justice Mission';
     headerCell.font = { name: 'Calibri', size: 16, bold: true, color: { argb: 'FFFFFFFF' } };
     headerCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F2860' } };
     headerCell.alignment = { horizontal: 'center', vertical: 'middle' };
@@ -746,7 +746,7 @@ export class PassbookExportService {
           margin: 30,
           info: {
             Title: 'HRSJM Passbook Statement',
-            Author: 'Human Rights And Social Justice Mission',
+            Author: 'Human Rights and Social Justice Mission',
             Subject: 'Financial Passbook Statement',
           },
         });
@@ -767,7 +767,7 @@ export class PassbookExportService {
         doc.rect(0, 46, pageW, 3).fill('#C9A227');
 
         // Banner Text
-        doc.fontSize(13).fillColor('#FFFFFF').text('Human Rights And Social Justice Mission', margin, 12, {
+        doc.fontSize(13).fillColor('#FFFFFF').text('Human Rights and Social Justice Mission', margin, 12, {
           bold: true,
           lineBreak: false,
         } as any);
@@ -883,7 +883,7 @@ export class PassbookExportService {
             // Header bar on continuation page
             doc.rect(0, 0, pageW, 22).fill('#0F2860');
             doc.rect(0, 22, pageW, 2).fill('#C9A227');
-            doc.fontSize(8).fillColor('#FFFFFF').text('Human Rights And Social Justice Mission — PASSBOOK STATEMENT (Contd.)', margin, 7, { bold: true, lineBreak: false } as any);
+            doc.fontSize(8).fillColor('#FFFFFF').text('Human Rights and Social Justice Mission — PASSBOOK STATEMENT (Contd.)', margin, 7, { bold: true, lineBreak: false } as any);
             y = drawTableHeader(34);
           }
 
@@ -999,7 +999,7 @@ export class PassbookExportService {
 
         // Footer note
         doc.fontSize(7.5).fillColor('#94A3B8').text(
-          'This is an official system-generated passbook statement issued by Human Rights And Social Justice Mission. Reconciled with General Ledger.',
+          'This is an official system-generated passbook statement issued by Human Rights and Social Justice Mission. Reconciled with General Ledger.',
           margin,
           pageH - 22,
           { align: 'center', width: printW, lineBreak: false },

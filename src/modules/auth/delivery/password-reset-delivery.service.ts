@@ -78,7 +78,7 @@ export class PasswordResetDeliveryService {
 
     this.logger.log(`Dispatching password reset notification to ${to} (token valid for ${expiresInMinutes}m)`);
 
-    const emailSubject = `🔐 Reset Your Password - Human Rights And Social Justice Mission`;
+    const emailSubject = `🔐 Reset Your Password - Human Rights and Social Justice Mission`;
 
     const html = `
 <!DOCTYPE html>
@@ -102,7 +102,7 @@ export class PasswordResetDeliveryService {
   <div class="card">
     <div class="gold-bar"></div>
     <div class="header">
-      <h2 style="margin:0;font-size:18px;">Human Rights And Social Justice Mission</h2>
+      <h2 style="margin:0;font-size:18px;">Human Rights and Social Justice Mission</h2>
       <p style="margin:4px 0 0 0;font-size:12px;color:#cbd5e1;">Official Password Reset Verification</p>
     </div>
     <div class="content">
@@ -131,7 +131,7 @@ export class PasswordResetDeliveryService {
     `.trim();
 
     const plainText = `
-Human Rights And Social Justice Mission (HRSJM)
+Human Rights and Social Justice Mission (HRSJM)
 Password Reset Request
 
 Hello ${cleanName},
@@ -141,7 +141,7 @@ This code will expire in ${expiresInMinutes} minutes.
 
 If you did not request this, you can safely ignore this email.
 
-Human Rights And Social Justice Mission (HRSJM)
+Human Rights and Social Justice Mission (HRSJM)
 https://hrsjm.org
     `.trim();
 
